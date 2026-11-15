@@ -1,44 +1,120 @@
 #include "Window.hpp"
+#include "util/log.hpp"
 
-#include "vulkan/graphics.hpp"
-#include "vulkan/vulkan_core.h"
 #include <imgui_impl_vulkan.h>
 
+#include <vulkan/graphics.hpp>
+#include <vulkan/vulkan_core.h>
+#include <util/Util.hpp>
+
+
 namespace vulkan {
-	util::Result<Window::Ptr, Error> Window::create(int width, int height) {
+	Window::Window(Window &&other) {
+		_width = other._width;
+		_height = other._height;
+		_frame_index = other._frame_index;
+		_swapchain_rebuild = other._swapchain_rebuild;
+		_swapchain = util::move_ptr(other._swapchain);
+		_physical_device = util::move_ptr(other._physical_device);
+		_device = util::move_ptr(other._device);
+		_surface = util::move_ptr(other._surface);
+		_render_pass = util::move_ptr(other._render_pass);
+		_surface_format = other._surface_format;
+		_frames = std::move(other._frames);
+		_semaphores = std::move(other._semaphores);
+	}
+
+	Window &Window::operator=(Window &&other) {
+		this->~Window();
+
+		_width = other._width;
+		_height = other._height;
+		_frame_index = other._frame_index;
+		_swapchain_rebuild = other._swapchain_rebuild;
+		_swapchain = util::move_ptr(other._swapchain);
+		_physical_device = util::move_ptr(other._physical_device);
+		_device = util::move_ptr(other._device);
+		_surface = util::move_ptr(other._surface);
+		_render_pass = util::move_ptr(other._render_pass);
+		_surface_format = other._surface_format;
+		_frames = std::move(other._frames);
+		_semaphores = std::move(other._semaphores);
+
+		return *this;
+	}
+
+	util::Result<Window::Ptr, Error> Window::create() {
 		auto ptr = std::make_unique<Window>();
 
-		ptr->_width = width;
-		ptr->_height = height;
+		glfwGetFramebufferSize(Graphics::DEFAULT->window(), &ptr->_width, &ptr->_height);
 
 		ptr->_device = Graphics::DEFAULT->device();
 		ptr->_physical_device = Graphics::DEFAULT->physical_device();
 		ptr->_surface = Graphics::DEFAULT->surface();
 
+		ptr->_swapchain_rebuild = true;
+
+		if (auto err = ptr->_select_surface_format().move_or(ptr->_surface_format)) {
+			return Error(ErrorType::VULKAN, "Could not select surface format when recreating window", *err);
+		}
+
 		return ptr;
 	}
 
-	Window::Frame *Window::begin_frame() {
+	Window::~Window() {
+		_width = _height = 0;
+		_swapchain_rebuild = false;
+
+		if (_swapchain) {
+			vkDestroySwapchainKHR(_device, _swapchain, nullptr);
+			_swapchain = nullptr;
+		}
+
+		if (_render_pass) {
+			vkDestroyRenderPass(_device, _render_pass, nullptr);
+			_render_pass = nullptr;
+		}
+
+		for (auto &frame : _frames) {
+			frame.fence.destroy();
+
+			vkFreeCommandBuffers(_device, Graphics::DEFAULT->command_pool(), 1, &frame.command_buffer);
+			frame.command_buffer = nullptr;
+
+			vkDestroyImageView(_device, frame.image_view, nullptr);
+			frame.image_view = nullptr;
+
+			vkDestroyFramebuffer(_device, frame.framebuffer, nullptr);
+			frame.framebuffer = nullptr;
+		}
+
+		for (auto &semaphore : _semaphores) {
+			semaphore.destroy();
+		}
+	}
+
+	util::Result<void, Error> Window::begin_frame() {
 		glfwPollEvents();
 
-		if (_swapchain_rebuild) {
-			int width, height;
-			glfwGetFramebufferSize(Graphics::DEFAULT->window(), &width, &height);
+		if (_swapchain_rebuild || _swapchain == nullptr) {
+			glfwGetFramebufferSize(Graphics::DEFAULT->window(), &_width, &_height);
 
-			if (width > 0 && height > 0) {
+			if (_width > 0 && _height > 0) {
 				ImGui_ImplVulkan_SetMinImageCount(IMAGE_COUNT);
 				if (auto err = _recreate_window().move_or()) {
 					log_error(*err);
 				}
 				_frame_index = 0;
 				_swapchain_rebuild = false;
+			} else {
+				return Error(ErrorType::MISC, "Window is not visible");
 			}
 		}
 
-		auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, nullptr, nullptr, &_frame_index);
+		auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, nullptr, *frame().fence, &_frame_index);
 		if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
 			_swapchain_rebuild = true;
-			return nullptr;
+			return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
 		}
 
 		auto &frame = _frames[_frame_index];
@@ -53,12 +129,11 @@ namespace vulkan {
 			begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 			begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 			if (auto err = vkBeginCommandBuffer(frame.command_buffer, &begin_info)) {
-				log_error(VkError(err));
-				return nullptr;
+				return Error(ErrorType::VULKAN, "Could not begin command buffer", VkError(err));
 			}
 		}
 
-		return &frame;
+		return {};
 	}
 
 	void Window::end_frame() {
@@ -85,6 +160,46 @@ namespace vulkan {
 		)) {
 			log_error(VkError(err));
 		}
+
+		/* Present */
+		if (_swapchain_rebuild) return;
+
+		{
+			auto info = VkPresentInfoKHR{};
+			info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+			info.waitSemaphoreCount = 0;
+			info.pWaitSemaphores = nullptr;
+			info.swapchainCount = 1;
+			info.pSwapchains = &_swapchain;
+			info.pImageIndices = &_frame_index;
+
+			auto res = vkQueuePresentKHR(Graphics::DEFAULT->queue(), &info);
+			if (res == VK_ERROR_OUT_OF_DATE_KHR || res == VK_SUBOPTIMAL_KHR) {
+				_swapchain_rebuild = true;
+				return;
+			}
+
+			if (res) {
+				log_error(VkError(res));
+			}
+		}
+	}
+
+
+	Window::Frame &Window::frame() {
+		return _frames[_frame_index];
+	}
+
+	VkSurfaceFormatKHR Window::surface_format() const {
+		return _surface_format;
+	}
+
+	uint32_t Window::width() const {
+		return _width;
+	}
+
+	uint32_t Window::height() const {
+		return _height;
 	}
 
 	util::Result<VkSurfaceFormatKHR, Error> Window::_select_surface_format() {
@@ -135,11 +250,6 @@ namespace vulkan {
 
 	util::Result<void, Error> Window::_recreate_window() {
 		auto device = vulkan::Graphics::DEFAULT->device();
-		auto surface_format = VkSurfaceFormatKHR{};
-		if (auto err = _select_surface_format().move_or(surface_format)) {
-			return Error(ErrorType::VULKAN, "Could not select surface format when recreating window", *err);
-		}
-
 		auto present_mode = VkPresentModeKHR{};
 		if (auto err = _select_present_mode().move_or(present_mode)) {
 			return Error(ErrorType::VULKAN, "Could not select present mode when recreating window", *err);
@@ -156,7 +266,8 @@ namespace vulkan {
 			info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
 			info.surface = _surface;
 			info.minImageCount = IMAGE_COUNT;
-			info.imageColorSpace = surface_format.colorSpace;
+			info.imageColorSpace = _surface_format.colorSpace;
+			info.imageFormat = _surface_format.format;
 			info.imageArrayLayers = 1;
 			info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 			info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -185,8 +296,8 @@ namespace vulkan {
 				info.imageExtent.width = _width;
 				info.imageExtent.height = _height;
 			} else {
-				_width = capabilities.currentExtent.width;
-				_height = capabilities.currentExtent.height;
+				info.imageExtent.width = _width = capabilities.currentExtent.width;
+				info.imageExtent.height = _height = capabilities.currentExtent.height;
 			}
 
 			if (auto err = vkCreateSwapchainKHR(device, &info, nullptr, &_swapchain)) {
@@ -200,7 +311,7 @@ namespace vulkan {
 			if (image_count != IMAGE_COUNT) {
 				return Error(
 					ErrorType::VULKAN,
-					std::format("Image count does not match expected count ({})", IMAGE_COUNT)
+					std::format("Image count does not match expected count ({} != {})", image_count, IMAGE_COUNT)
 				);
 			}
 			
@@ -220,7 +331,7 @@ namespace vulkan {
 
 		{
 			auto attachment = VkAttachmentDescription{};
-			attachment.format = surface_format.format;
+			attachment.format = _surface_format.format;
 			attachment.samples = VK_SAMPLE_COUNT_1_BIT;
 			// sometimes set to don't care in example code
 			attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
@@ -260,7 +371,7 @@ namespace vulkan {
 			auto info = VkImageViewCreateInfo{};
 			info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			info.viewType = VK_IMAGE_VIEW_TYPE_2D;
-			info.format = surface_format.format;
+			info.format = _surface_format.format;
 			info.components.r = VK_COMPONENT_SWIZZLE_R;
 			info.components.g = VK_COMPONENT_SWIZZLE_G;
 			info.components.b = VK_COMPONENT_SWIZZLE_B;

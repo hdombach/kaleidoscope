@@ -12,6 +12,7 @@
 #include "vulkan/Scene.hpp"
 #include "vulkan/graphics.hpp"
 #include "vulkan/UIRenderPipeline.hpp"
+#include "vulkan/Window.hpp"
 #include "util/log.hpp"
 #include "types/ResourceManager.hpp"
 #include "ui/AppView.hpp"
@@ -23,7 +24,10 @@ App::Ptr App::create(std::string const &name) {
 	uint32_t r;
 	auto result = new App();
 	vulkan::Graphics::init_default("Kaleidoscope");
-	result->_ui_render_pipeline = std::make_unique<vulkan::UIRenderPipeline>();
+	if (auto err = vulkan::Window::create().move_or(result->_window)) {
+		log_error(*err);
+	}
+	result->_ui_render_pipeline = std::make_unique<vulkan::UIRenderPipeline>(*result->_window);
 	result->_resource_manager = std::make_unique<types::ResourceManager>();
 
 	if (auto err = result->_resource_manager->add_texture_from_file("assets/viking_room.png").move_or(r)) {
@@ -138,28 +142,27 @@ void App::main_loop() {
 		auto time = std::chrono::duration<float, std::chrono::seconds::period>(current_time - start_time).count();
 		comb_ratio_value = 0.5 + 0.4 * sin(time * 1);
 
-		VkSemaphore semaphore = nullptr;
 		_scene->update();
 		_scene->set_selected_node(_view_state->selected_node());
-		_ui_render_pipeline->prepare_frame();
+
+		if (auto err = _window->begin_frame().move_or()) {
+			log_error(*err);
+			continue;
+		}
+
 		if (_view_state->showing_preview) {
-			semaphore = _scene->render_preview(_prev_semaphore, _ui_render_pipeline->command_buffer());
+			_scene->render_preview(nullptr, _window->frame().command_buffer);
 		} else {
 			//TODO:
 			//semaphore = _scene->render_raytrace(_prev_semaphore);
 		}
-		if (semaphore == nullptr) {
-			semaphore = _prev_semaphore;
-		}
 
-		_prev_semaphore = _ui_render_pipeline->submit([&] {
+		_ui_render_pipeline->submit([&] {
 			//ImGui::ShowDemoWindow();
 			ui::AppView(*this, *_view_state);
-		}, semaphore);
-		if (_prev_semaphore == nullptr) {
-			_prev_semaphore = semaphore;
-		}
-		//TODO: temp
+		}, *_window);
+
+		_window->end_frame();
 	}
 
 	vulkan::Graphics::DEFAULT->wait_idle();

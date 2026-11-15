@@ -9,20 +9,9 @@
 #include "Semaphore.hpp"
 
 namespace vulkan {
-	struct SwapchainDeleter {
-		VkDevice device;
-
-		void operator()(VkSwapchainKHR swapchain) {
-			vkDestroySwapchainKHR(device, swapchain, nullptr);
-		}
-	};
-	using SwapchainPtr = std::unique_ptr<VkSwapchainKHR_T, SwapchainDeleter>;
-
-
-
 	class Window {
 		public:
-			static constexpr uint32_t IMAGE_COUNT = 2;
+			static constexpr uint32_t IMAGE_COUNT = 3;
 			static constexpr uint32_t SEMAPHORE_COUNT = IMAGE_COUNT + 1;
 
 			struct Frame {
@@ -38,13 +27,23 @@ namespace vulkan {
 		public:
 			Window() = default;
 
-			util::Result<Ptr, Error> create(
-				int width,
-				int height
-			);
+			Window(Window &&other);
+			Window &operator=(Window &&other);
 
-			Frame *begin_frame();
+			Window(Window const &other) = delete;
+			Window &operator=(Window const &other) = delete;
+
+			static util::Result<Ptr, Error> create();
+
+			~Window();
+
+			util::Result<void, Error> begin_frame();
 			void end_frame();
+
+			Frame &frame();
+			VkSurfaceFormatKHR surface_format() const;
+			uint32_t width() const;
+			uint32_t height() const;
 
 		private:
 			util::Result<VkSurfaceFormatKHR, Error> _select_surface_format();
@@ -60,6 +59,7 @@ namespace vulkan {
 			VkDevice _device = nullptr;
 			VkSurfaceKHR _surface = nullptr;
 			VkRenderPass _render_pass = nullptr;
+			VkSurfaceFormatKHR _surface_format;
 			std::array<Frame, IMAGE_COUNT> _frames;
 			std::array<Semaphore, SEMAPHORE_COUNT> _semaphores;
 	};

@@ -6,7 +6,7 @@ project(
 )
 
 if get_option('buildtype') in ['debug', 'debugoptimized']
-  add_project_arguments('-DDEBUG_MODE_ENABLED', language: 'cpp')
+	add_project_arguments('-DDEBUG_MODE_ENABLED', language: 'cpp')
 endif
 
 root_include = include_directories('.')
@@ -59,13 +59,13 @@ project_target = executable(
 	include_directories: [src_include],
 	dependencies: dependencies,
 	link_with: libs,
-  export_dynamic: true,
+	export_dynamic: true,
 )
 
 executable(
 	'cfg_tests',
-  cfg_test_sources,
-  include_directories: [src_include],
+	cfg_test_sources,
+	include_directories: [src_include],
 	dependencies: codegen_deps,
 	link_with: codegen,
 )
