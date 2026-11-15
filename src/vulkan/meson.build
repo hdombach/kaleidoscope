@@ -18,6 +18,7 @@ vulkan_sources = [
 	'FrameAttachment.cpp',
 	'RenderPass.cpp',
 	'Pipeline.cpp',
+	'Window.cpp',
 
 	'prev_pass/InstancedPass.cpp',
 	'prev_pass/InstancedPassMesh.cpp',
