@@ -111,24 +111,27 @@ namespace vulkan {
 			}
 		}
 
-		auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, nullptr, *frame().fence, &_frame_index);
-		if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
-			_swapchain_rebuild = true;
-			return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
-		}
+		if (frame().fence_signaled) {
+			frame().fence_signaled = true;
+			auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, nullptr, *frame().fence, &_frame_index);
+			if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
+				_swapchain_rebuild = true;
+				frame().fence_signaled = false;
+				return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
+			}
 
-		auto &frame = _frames[_frame_index];
+			if (auto err = frame().fence.wait()) {
+				log_error(VkError(err));
+			}
+			frame().fence.reset();
 
-		if (auto err = frame.fence.wait()) {
-			log_error(VkError(err));
 		}
-		frame.fence.reset();
 
 		{
 			auto begin_info = VkCommandBufferBeginInfo{};
 			begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 			begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-			if (auto err = vkBeginCommandBuffer(frame.command_buffer, &begin_info)) {
+			if (auto err = vkBeginCommandBuffer(frame().command_buffer, &begin_info)) {
 				return Error(ErrorType::VULKAN, "Could not begin command buffer", VkError(err));
 			}
 		}
@@ -160,6 +163,7 @@ namespace vulkan {
 		)) {
 			log_error(VkError(err));
 		}
+		frame.fence_signaled = true;
 
 		/* Present */
 		if (_swapchain_rebuild) return;

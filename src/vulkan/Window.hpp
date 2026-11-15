@@ -17,6 +17,7 @@ namespace vulkan {
 			struct Frame {
 				VkCommandBuffer command_buffer = nullptr;
 				Fence fence;
+				bool fence_signaled = false;
 				VkImage image = nullptr;
 				VkImageView image_view = nullptr;
 				VkFramebuffer framebuffer = nullptr;

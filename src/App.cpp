@@ -129,6 +129,7 @@ App::~App() {
 	_resource_manager.reset();
 	_view_state.reset();
 	_ui_render_pipeline.reset();
+	_window.reset();
 	vulkan::Graphics::delete_default();
 	glfwTerminate();
 }
