@@ -17,10 +17,14 @@ namespace vulkan {
 			struct Frame {
 				VkCommandBuffer command_buffer = nullptr;
 				Fence fence;
-				bool fence_signaled = false;
 				VkImage image = nullptr;
 				VkImageView image_view = nullptr;
 				VkFramebuffer framebuffer = nullptr;
+			};
+
+			struct SemaphoreSet {
+				Semaphore image_acquired;
+				Semaphore render_finished;
 			};
 
 			using Ptr = std::unique_ptr<Window>;
@@ -54,6 +58,7 @@ namespace vulkan {
 		private:
 			int _width = 0, _height = 0;
 			uint32_t _frame_index = 0;
+			uint32_t _semaphore_index = 0;
 			bool _swapchain_rebuild = false;
 			VkSwapchainKHR _swapchain = nullptr;
 			VkPhysicalDevice _physical_device = nullptr;
@@ -62,6 +67,6 @@ namespace vulkan {
 			VkRenderPass _render_pass = nullptr;
 			VkSurfaceFormatKHR _surface_format;
 			std::array<Frame, IMAGE_COUNT> _frames;
-			std::array<Semaphore, SEMAPHORE_COUNT> _semaphores;
+			std::array<SemaphoreSet, SEMAPHORE_COUNT> _semaphores;
 	};
 }

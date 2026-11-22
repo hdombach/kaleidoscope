@@ -89,7 +89,8 @@ namespace vulkan {
 		}
 
 		for (auto &semaphore : _semaphores) {
-			semaphore.destroy();
+			semaphore.render_finished.destroy();
+			semaphore.image_acquired.destroy();
 		}
 	}
 
@@ -111,21 +112,16 @@ namespace vulkan {
 			}
 		}
 
-		if (frame().fence_signaled) {
-			frame().fence_signaled = true;
-			auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, nullptr, *frame().fence, &_frame_index);
-			if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
-				_swapchain_rebuild = true;
-				frame().fence_signaled = false;
-				return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
-			}
-
-			if (auto err = frame().fence.wait()) {
-				log_error(VkError(err));
-			}
-			frame().fence.reset();
-
+		auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, *_semaphores[_semaphore_index].image_acquired, nullptr, &_frame_index);
+		if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
+			_swapchain_rebuild = true;
+			return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
 		}
+
+		if (auto err = frame().fence.wait()) {
+			log_error(VkError(err));
+		}
+		frame().fence.reset();
 
 		{
 			auto begin_info = VkCommandBufferBeginInfo{};
@@ -145,15 +141,21 @@ namespace vulkan {
 			log_error(VkError(err));
 		}
 
+		auto wait_stages = std::vector<VkPipelineStageFlags>{VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
+
 		auto submit_info = VkSubmitInfo{};
 		submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-		submit_info.waitSemaphoreCount = 0;
-		submit_info.pWaitSemaphores = nullptr;
-		submit_info.pWaitDstStageMask = nullptr;
+		submit_info.waitSemaphoreCount = 1;
+		submit_info.pWaitSemaphores = &_semaphores[_semaphore_index].image_acquired.get();
+		submit_info.pWaitDstStageMask = wait_stages.data();
 		submit_info.commandBufferCount = 1;
 		submit_info.pCommandBuffers = &frame.command_buffer;
-		submit_info.signalSemaphoreCount = 0;
-		submit_info.pSignalSemaphores = nullptr;
+		submit_info.signalSemaphoreCount = 1;
+		submit_info.pSignalSemaphores = &_semaphores[_semaphore_index].render_finished.get();
+
+		if (auto err = frame.fence.reset()) {
+			log_error(VkError(err));
+		}
 
 		if (auto err = vkQueueSubmit(
 				Graphics::DEFAULT->queue(),
@@ -163,7 +165,6 @@ namespace vulkan {
 		)) {
 			log_error(VkError(err));
 		}
-		frame.fence_signaled = true;
 
 		/* Present */
 		if (_swapchain_rebuild) return;
@@ -171,8 +172,8 @@ namespace vulkan {
 		{
 			auto info = VkPresentInfoKHR{};
 			info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-			info.waitSemaphoreCount = 0;
-			info.pWaitSemaphores = nullptr;
+			info.waitSemaphoreCount = 1;
+			info.pWaitSemaphores = &_semaphores[_semaphore_index].render_finished.get();
 			info.swapchainCount = 1;
 			info.pSwapchains = &_swapchain;
 			info.pImageIndices = &_frame_index;
@@ -187,6 +188,8 @@ namespace vulkan {
 				log_error(VkError(res));
 			}
 		}
+
+		_semaphore_index = (_semaphore_index + 1) % SEMAPHORE_COUNT;
 	}
 
 
@@ -436,7 +439,17 @@ namespace vulkan {
 		}
 
 		for (uint32_t i = 0; i < SEMAPHORE_COUNT; i++) {
-			auto semaphore = Semaphore::create(std::format("Window semaphore {}", i));
+			if (auto err = Semaphore::create(
+				std::format("Image acquired semaphore {}", i)
+			).move_or(_semaphores[i].image_acquired)) {
+				return Error(ErrorType::VULKAN, "Could not create image acquired semaphore", VkError(*err));
+			}
+
+			if (auto err = Semaphore::create(
+				std::format("Render finished semaphore {}", i)
+			).move_or(_semaphores[i].render_finished)) {
+				return Error(ErrorType::VULKAN, "Could not create render finished semaphore", VkError(*err));
+			}
 		}
 
 		return {};
