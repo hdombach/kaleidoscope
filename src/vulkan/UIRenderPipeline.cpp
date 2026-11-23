@@ -38,7 +38,15 @@ namespace vulkan {
 		ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 
-		vkDestroyDescriptorPool(Graphics::DEFAULT->device(), _descriptor_pool, nullptr);
+		if (_descriptor_pool) {
+			vkDestroyDescriptorPool(Graphics::DEFAULT->device(), _descriptor_pool, nullptr);
+			_descriptor_pool = nullptr;
+		}
+
+		if (_render_pass) {
+			vkDestroyRenderPass(Graphics::DEFAULT->device(), _render_pass, nullptr);
+			_render_pass = nullptr;
+		}
 	}
 
 	void UIRenderPipeline::submit(

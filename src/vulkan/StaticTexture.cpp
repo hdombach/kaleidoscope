@@ -20,11 +20,12 @@ namespace vulkan {
 		int tex_width, texHeight, texChannels;
 		stbi_hdr_to_ldr_gamma(1.0f);
 		auto pixels = stbi_load(
-				url.c_str(),
-				&tex_width,
-				&texHeight,
-				&texChannels,
-				STBI_rgb_alpha);
+			url.c_str(),
+			&tex_width,
+			&texHeight,
+			&texChannels,
+			STBI_rgb_alpha
+		);
 
 		auto image_size = (VkDeviceSize) tex_width * texHeight * 4;
 
@@ -37,11 +38,12 @@ namespace vulkan {
 		auto staging_buffer = VkBuffer{};
 		auto staging_buffer_memory = VkDeviceMemory{};
 		Graphics::DEFAULT->create_buffer(
-				image_size,
-				VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-				VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-				staging_buffer,
-				staging_buffer_memory);
+			image_size,
+			VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+			staging_buffer,
+			staging_buffer_memory
+		);
 
 		void *data;
 		vkMapMemory(Graphics::DEFAULT->device(), staging_buffer_memory, 0, image_size, 0, &data);
@@ -69,17 +71,19 @@ namespace vulkan {
 		}
 
 		Graphics::DEFAULT->transition_image_layout(
-				result->_image.image(),
-				VK_FORMAT_R8G8B8A8_UNORM,
-				VK_IMAGE_LAYOUT_UNDEFINED,
-				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-				0);
+			result->_image.image(),
+			VK_FORMAT_R8G8B8A8_UNORM,
+			VK_IMAGE_LAYOUT_UNDEFINED,
+			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+			1
+		);
 
 		Graphics::DEFAULT->copy_buffer_to_image(
-				staging_buffer,
-				result->_image.image(),
-				static_cast<uint32_t>(tex_width),
-				static_cast<uint32_t>(texHeight));
+			staging_buffer,
+			result->_image.image(),
+			static_cast<uint32_t>(tex_width),
+			static_cast<uint32_t>(texHeight)
+		);
 
 		vkDestroyBuffer(Graphics::DEFAULT->device(), staging_buffer, nullptr);
 		vkFreeMemory(Graphics::DEFAULT->device(), staging_buffer_memory, nullptr);
@@ -92,10 +96,20 @@ namespace vulkan {
 		//		texHeight,
 		//		result->_mip_levels);
 
+		Graphics::DEFAULT->transition_image_layout(
+			result->_image.image(),
+			VK_FORMAT_R8G8B8A8_UNORM,
+			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+			VK_IMAGE_LAYOUT_GENERAL,
+			1
+		);
+
+
 		result->_imgui_descriptor_set = ImGui_ImplVulkan_AddTexture(
-				*Graphics::DEFAULT->main_texture_sampler(),
-				result->_image.image_view(),
-				VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+			*Graphics::DEFAULT->main_texture_sampler(),
+			result->_image.image_view(),
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+		);
 
 		result->_name = std::filesystem::path(url).stem();
 

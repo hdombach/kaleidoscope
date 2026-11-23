@@ -55,6 +55,8 @@ namespace vulkan {
 			util::Result<VkPresentModeKHR, Error> _select_present_mode();
 
 			util::Result<void, Error> _recreate_window();
+
+			void _destroy_frames();
 		private:
 			int _width = 0, _height = 0;
 			uint32_t _frame_index = 0;

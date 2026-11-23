@@ -75,17 +75,10 @@ namespace vulkan {
 			_render_pass = nullptr;
 		}
 
-		for (auto &frame : _frames) {
-			frame.fence.destroy();
+		_destroy_frames();
 
-			vkFreeCommandBuffers(_device, Graphics::DEFAULT->command_pool(), 1, &frame.command_buffer);
-			frame.command_buffer = nullptr;
-
-			vkDestroyImageView(_device, frame.image_view, nullptr);
-			frame.image_view = nullptr;
-
-			vkDestroyFramebuffer(_device, frame.framebuffer, nullptr);
-			frame.framebuffer = nullptr;
+		if (_surface) {
+			vkDestroySurfaceKHR(Graphics::DEFAULT->instance(), _surface, nullptr);
 		}
 
 		for (auto &semaphore : _semaphores) {
@@ -262,9 +255,8 @@ namespace vulkan {
 			return Error(ErrorType::VULKAN, "Could not select present mode when recreating window", *err);
 		}
 
-		for (auto &f : _frames) {
-			f = {};
-		}
+		Graphics::DEFAULT->wait_idle();
+		_destroy_frames();
 
 		{
 			auto old_swapchain = _swapchain;
@@ -337,6 +329,10 @@ namespace vulkan {
 		}
 
 		{
+			if (_render_pass) {
+				vkDestroyRenderPass(Graphics::DEFAULT->device(), _render_pass, nullptr);
+				_render_pass = nullptr;
+			}
 			auto attachment = VkAttachmentDescription{};
 			attachment.format = _surface_format.format;
 			attachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -453,5 +449,17 @@ namespace vulkan {
 		}
 
 		return {};
+	}
+
+	void Window::_destroy_frames() {
+		for (auto &frame : _frames) {
+			vkFreeCommandBuffers(_device, Graphics::DEFAULT->command_pool(), 1, &frame.command_buffer);
+
+			vkDestroyImageView(_device, frame.image_view, nullptr);
+
+			vkDestroyFramebuffer(_device, frame.framebuffer, nullptr);
+
+			frame = {};
+		}
 	}
 }
