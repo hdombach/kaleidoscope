@@ -55,14 +55,6 @@ namespace vulkan {
 			return Error(ErrorType::VULKAN, "Could not create fence", VkError(err.value()));
 		}
 
-//		if (auto err = Semaphore::create("Instanced pass semaphore").move_or(p->_semaphore)) {
-//			return Error(ErrorType::VULKAN, "Could not create semaphore", VkError(err.value()));
-//		}
-
-//		if (auto err = p->_create_command_buffer().move_or(p->_command_buffer)) {
-//			return Error(ErrorType::MISC, "Could not create command buffer", err.value());
-//		}
-
 		if (auto err = p->_regenerate().move_or()) {
 			return Error(ErrorType::MISC, "Could not create resources needed rendering preview", err.value());
 		}
@@ -194,51 +186,16 @@ namespace vulkan {
 
 		if (_size.width == 0 || _size.height == 0) return semaphore;
 
-//		if ((r = _fence.wait()) != VK_SUCCESS) {
-//			log_error() << "Problem waiting on fence: " << VkError::type_str(r) << std::endl;
-//		}
-//		if ((r = _fence.reset()) != VK_SUCCESS) {
-//			log_error() << "Problem reseting fence: " << VkError::type_str(r) << std::endl;
-//		}
-
 		if (auto err = _regenerate().move_or()) {
 			log_error() << "Could not create resources required for render preview:\n" << err.value();
 			return semaphore;
 		}
 
-//		util::require(vkResetCommandBuffer(_command_buffer, 0));
-//
 		auto begin_info = VkCommandBufferBeginInfo{};
 		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 		begin_info.flags = 0;
 		begin_info.pInheritanceInfo = nullptr;
 		util::require(vkBeginCommandBuffer(command_buffer, &begin_info));
-
-
-		VkImageMemoryBarrier imageBarrier{};
-		imageBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		imageBarrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;       // Compute wrote to image
-		imageBarrier.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
-		imageBarrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
-		imageBarrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; // Layout optimal for texture sampling
-		imageBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageBarrier.image = _result_image.image();
-		imageBarrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		imageBarrier.subresourceRange.baseMipLevel = 0;
-		imageBarrier.subresourceRange.levelCount = 1;
-		imageBarrier.subresourceRange.baseArrayLayer = 0;
-		imageBarrier.subresourceRange.layerCount = 1;
-
-		vkCmdPipelineBarrier(
-			command_buffer,
-			VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
-			VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
-			0, 
-			0, nullptr,
-			0, nullptr,
-			1, &imageBarrier                         // The image barrier handles layout + visibility
-		);
 
 
 		auto viewport = VkViewport{};
@@ -355,7 +312,7 @@ namespace vulkan {
 		imageBarrier2.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 		imageBarrier2.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
 		imageBarrier2.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
-		imageBarrier2.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;              // Layout required for storage image writes
+		imageBarrier2.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
 		imageBarrier2.newLayout = VK_IMAGE_LAYOUT_GENERAL; // Layout optimal for texture sampling
 		imageBarrier2.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 		imageBarrier2.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -370,7 +327,7 @@ namespace vulkan {
 			command_buffer,
 			VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
 			VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
-			0, 
+			0,
 			0, nullptr,
 			0, nullptr,
 			1, &imageBarrier2                         // The image barrier handles layout + visibility
@@ -418,20 +375,16 @@ namespace vulkan {
 			imageBarrier.subresourceRange.layerCount = 1;
 
 			vkCmdPipelineBarrier(
-					command_buffer,
-					VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,   // Wait for compute dispatch to finish writing
-					VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
-					0, 
-					0, nullptr,
-					0, nullptr,
-					1, &imageBarrier                         // The image barrier handles layout + visibility
+				command_buffer,
+				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,   // Wait for compute dispatch to finish writing
+				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+				0, 
+				0, nullptr,
+				0, nullptr,
+				1, &imageBarrier                         // The image barrier handles layout + visibility
 			);
 
 		}
-
-		//util::require(vkEndCommandBuffer(command_buffer), "Problem ending command buffer: ");
-
-		//VkSemaphore finish_semaphore = _semaphore.get();
 
 		auto wait_stages = std::array{
 			VkPipelineStageFlags(VK_PIPELINE_STAGE_VERTEX_INPUT_BIT),
@@ -443,19 +396,6 @@ namespace vulkan {
 		submit_info.pWaitDstStageMask = wait_stages.data();
 		submit_info.commandBufferCount = 1;
 		submit_info.pCommandBuffers = &command_buffer;
-//		if (semaphore) {
-//			submit_info.waitSemaphoreCount = 1;
-//			submit_info.pWaitSemaphores = &semaphore;
-//		}
-//		submit_info.signalSemaphoreCount = 1;
-//		submit_info.pSignalSemaphores = &finish_semaphore;
-
-//		util::require(
-//			vkQueueSubmit(Graphics::DEFAULT->graphics_queue(), 1, &submit_info, _fence.get()),
-//			"Problem submitting queue: "
-//		);
-
-		//return finish_semaphore;
 		return nullptr;
 	}
 
@@ -599,16 +539,19 @@ namespace vulkan {
 		bool composite_framebuffer = false;
 
 		if (_material_buffer_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_material_buffer.destroy();
 			_material_buffer_dirty = false;
 		}
 
 		if (_node_buffer_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_node_buffer.destroy();
 			_node_buffer_dirty = false;
 		}
 
 		if (_images_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_destroy_images();
 			_images_dirty = false;
 		}
@@ -974,14 +917,6 @@ namespace vulkan {
 		).move_or(_result_image)) {
 			return Error(ErrorType::VULKAN, "Could not create result image", err.value());
 		}
-
-		Graphics::DEFAULT->transition_image_layout(
-			_result_image.image(),
-			_RESULT_IMAGE_FORMAT,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_GENERAL,
-			1
-		);
 
 		if (auto err = Image::create(
 				_size,
