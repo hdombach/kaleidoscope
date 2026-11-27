@@ -98,7 +98,6 @@ namespace vulkan {
 				if (auto err = _recreate_window().move_or()) {
 					log_error(*err);
 				}
-				_frame_index = 0;
 				_swapchain_rebuild = false;
 			} else {
 				return Error(ErrorType::MISC, "Window is not visible");
@@ -114,7 +113,6 @@ namespace vulkan {
 		if (auto err = frame().fence.wait()) {
 			log_error(VkError(err));
 		}
-		frame().fence.reset();
 
 		{
 			auto begin_info = VkCommandBufferBeginInfo{};

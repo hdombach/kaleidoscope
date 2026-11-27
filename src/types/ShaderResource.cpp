@@ -406,7 +406,7 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		// Structs need to be aligned to 16 bytes
 		uniform_s += _calc_alignment(16, uniform_s);
 
-		if (auto uniform = vulkan::Uniform::create(uniform_s)) {
+		if (auto uniform = vulkan::Uniform::create(uniform_s, "Shader resource uniform buffer")) {
 			update_prim_uniform(uniform.value());
 			return uniform.move_value();
 		} else {

@@ -276,7 +276,9 @@ namespace vulkan {
 
 		// Should be enabled for macos
 		// TODO: smarter lookup
-		//createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+#if defined(__APPLE__)
+		createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+#endif
 
 		auto debugCreateInfo = VkDebugUtilsMessengerCreateInfoEXT{};
 		if (ENABLE_VALIDATION_LAYERS) {
@@ -366,7 +368,9 @@ namespace vulkan {
 		glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
 		std::vector<const char*> extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
 		extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-		//extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+#if defined(__APPLE__)
+		extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+#endif
 		return extensions;
 	}
 	util::Result<void, Error> Graphics::_setup_debug_messenger() {
@@ -473,11 +477,9 @@ namespace vulkan {
 		createInfo.pEnabledFeatures = &deviceFeatures;
 
 		std::vector<const char*> extensions;
-		for (auto &e : _available_extensions) {
-			if (strcmp(e.extensionName, "VK_KHR_portability_subset") == 0) {
-				extensions.push_back("VK_KHR_portability_subset");
-			}
-		}
+#if defined(__APPLE__)
+		extensions.push_back("VK_KHR_portability_subset");
+#endif
 		extensions.insert(extensions.end(), REQUIRED_DEVICE_EXTENSIONS.begin(), REQUIRED_DEVICE_EXTENSIONS.end());
 		createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
 		createInfo.ppEnabledExtensionNames = extensions.data();

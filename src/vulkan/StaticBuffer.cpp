@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "util/log.hpp"
 #include "util/result.hpp"
 #include "graphics.hpp"
 
@@ -63,6 +64,9 @@ namespace vulkan {
 
 		vkDestroyBuffer(Graphics::DEFAULT->device(), staging_buffer, nullptr);
 		vkFreeMemory(Graphics::DEFAULT->device(), staging_buffer_memory, nullptr);
+
+		staging_buffer = nullptr;
+		staging_buffer_memory = nullptr;
 
 		return {std::move(result)};
 	}

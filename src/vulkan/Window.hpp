@@ -11,7 +11,7 @@
 namespace vulkan {
 	class Window {
 		public:
-			static constexpr uint32_t IMAGE_COUNT = 3;
+			static constexpr uint32_t IMAGE_COUNT = 2;
 			static constexpr uint32_t SEMAPHORE_COUNT = IMAGE_COUNT + 1;
 
 			struct Frame {
