@@ -191,13 +191,6 @@ namespace vulkan {
 			return semaphore;
 		}
 
-		auto begin_info = VkCommandBufferBeginInfo{};
-		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		begin_info.flags = 0;
-		begin_info.pInheritanceInfo = nullptr;
-		util::require(vkBeginCommandBuffer(command_buffer, &begin_info));
-
-
 		auto viewport = VkViewport{};
 		viewport.x = 0.0f;
 		viewport.y = 0.0f;
@@ -570,13 +563,13 @@ namespace vulkan {
 		}
 
 		if (!_prim_uniform.has_value()) {
-			if (auto err = MappedPrevPassUniform::create().move_or(_prim_uniform)) {
+			if (auto err = MappedPrevPassUniform::create("Instanced pass primary uniform").move_or(_prim_uniform)) {
 				return Error(ErrorType::SHADER_RESOURCE, "Could not create primary uniform", err.value());
 			}
 		}
 
 		if (!_overlay_uniform.has_value()) {
-			if (auto err = MappedOverlayUniform::create().move_or(_overlay_uniform)) {
+			if (auto err = MappedOverlayUniform::create("Instanced pass overlay uniform").move_or(_overlay_uniform)) {
 				return Error(ErrorType::SHADER_RESOURCE, "Could not create overlay uniform", err.value());
 			}
 		}

@@ -8,6 +8,7 @@
 #include "graphics.hpp"
 #include "imgui_impl_vulkan.h"
 #include "util/format.hpp"
+#include "util/log.hpp"
 
 namespace vulkan {
 	util::Result<StaticTexture::Ptr, BaseError> StaticTexture::from_file(
@@ -87,6 +88,9 @@ namespace vulkan {
 
 		vkDestroyBuffer(Graphics::DEFAULT->device(), staging_buffer, nullptr);
 		vkFreeMemory(Graphics::DEFAULT->device(), staging_buffer_memory, nullptr);
+
+		staging_buffer = nullptr;
+		staging_buffer_memory = nullptr;
 
 		// Breaks with deferred rendering. The GPU automatically tries to calculate
 		// gradients at the borders of triangles

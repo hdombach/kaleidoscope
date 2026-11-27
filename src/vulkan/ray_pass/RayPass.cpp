@@ -96,7 +96,7 @@ namespace vulkan {
 			return Error(ErrorType::MISC, "Could not create images", err.value());
 		}
 
-		if (auto err = MappedComputeUniform::create().move_or(result->_mapped_uniform)) {
+		if (auto err = MappedComputeUniform::create("Ray pass uniform").move_or(result->_mapped_uniform)) {
 			return Error(ErrorType::VULKAN, "Could not create mapped uniform", {err.value()});
 		}
 
