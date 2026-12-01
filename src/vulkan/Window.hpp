@@ -11,7 +11,12 @@
 namespace vulkan {
 	class Window {
 		public:
+			//TODO: need more permanent method
+#if defined(__APPLE__)
 			static constexpr uint32_t IMAGE_COUNT = 2;
+#else
+			static constexpr uint32_t IMAGE_COUNT = 3;
+#endif
 			static constexpr uint32_t SEMAPHORE_COUNT = IMAGE_COUNT + 1;
 
 			struct Frame {
