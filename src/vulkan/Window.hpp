@@ -55,6 +55,8 @@ namespace vulkan {
 			uint32_t width() const;
 			uint32_t height() const;
 
+			uint32_t index() const;
+
 		private:
 			util::Result<VkSurfaceFormatKHR, Error> _select_surface_format();
 			util::Result<VkPresentModeKHR, Error> _select_present_mode();

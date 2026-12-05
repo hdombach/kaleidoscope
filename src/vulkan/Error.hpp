@@ -10,6 +10,7 @@ namespace vulkan {
 		INTERNAL,
 		EMPTY_BUFFER,
 		SHADER_RESOURCE,
+		BEGIN_FAILED,
 	};
 
 	using Error = TypedError<ErrorType>;
