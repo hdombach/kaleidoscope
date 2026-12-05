@@ -147,15 +147,16 @@ void App::main_loop() {
 		_scene->set_selected_node(_view_state->selected_node());
 
 		if (auto err = _window->begin_frame().move_or()) {
-			log_error(*err);
+			if (err->type() != vulkan::ErrorType::BEGIN_FAILED) {
+				log_error(*err);
+			}
 			continue;
 		}
 
 		if (_view_state->showing_preview) {
-			_scene->render_preview(nullptr, _window->frame().command_buffer);
+			_scene->render_preview(_window->frame().command_buffer);
 		} else {
-			//TODO:
-			//semaphore = _scene->render_raytrace(_prev_semaphore);
+			_scene->render_raytrace(_window->frame().command_buffer, _window->index());
 		}
 
 		_ui_render_pipeline->submit([&] {

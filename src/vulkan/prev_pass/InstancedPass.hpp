@@ -109,10 +109,10 @@ namespace vulkan {
 
 			/**
 			 * @brief Submits draw commands to the graphics card
-			 * @param[in] semaphore The semaphore to wait on before starting
-			 * @returns The semaphore marking when the InstancedPass is done
+			 * @param[in] camera
+			 * @param[in] command_buffer
 			 */
-			VkSemaphore render(VkSemaphore semaphore, types::Camera const &camera, VkCommandBuffer command_buffe);
+			void render(types::Camera const &camera, VkCommandBuffer command_buffer);
 
 			/**
 			 * @brief The render pass for the rasterization stage

@@ -177,18 +177,15 @@ namespace vulkan {
 		return has_value();
 	}
 
-	VkSemaphore InstancedPass::render(
-		VkSemaphore semaphore,
+	void InstancedPass::render(
 		types::Camera const &camera,
 		VkCommandBuffer command_buffer
 	) {
-		VkResult r;
-
-		if (_size.width == 0 || _size.height == 0) return semaphore;
+		if (_size.width == 0 || _size.height == 0) return;
 
 		if (auto err = _regenerate().move_or()) {
 			log_error() << "Could not create resources required for render preview:\n" << err.value();
-			return semaphore;
+			return;
 		}
 
 		auto viewport = VkViewport{};
@@ -301,30 +298,32 @@ namespace vulkan {
 			vkCmdEndRenderPass(command_buffer);
 		}
 
-		VkImageMemoryBarrier imageBarrier2{};
-		imageBarrier2.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		imageBarrier2.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
-		imageBarrier2.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
-		imageBarrier2.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
-		imageBarrier2.newLayout = VK_IMAGE_LAYOUT_GENERAL; // Layout optimal for texture sampling
-		imageBarrier2.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageBarrier2.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageBarrier2.image = _result_image.image();
-		imageBarrier2.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		imageBarrier2.subresourceRange.baseMipLevel = 0;
-		imageBarrier2.subresourceRange.levelCount = 1;
-		imageBarrier2.subresourceRange.baseArrayLayer = 0;
-		imageBarrier2.subresourceRange.layerCount = 1;
+		{
+			VkImageMemoryBarrier image_barrier{};
+			image_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+			image_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
+			image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
+			image_barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
+			image_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL; // Layout optimal for texture sampling
+			image_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+			image_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+			image_barrier.image = _result_image.image();
+			image_barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+			image_barrier.subresourceRange.baseMipLevel = 0;
+			image_barrier.subresourceRange.levelCount = 1;
+			image_barrier.subresourceRange.baseArrayLayer = 0;
+			image_barrier.subresourceRange.layerCount = 1;
 
-		vkCmdPipelineBarrier(
-			command_buffer,
-			VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
-			VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
-			0,
-			0, nullptr,
-			0, nullptr,
-			1, &imageBarrier2                         // The image barrier handles layout + visibility
-		);
+			vkCmdPipelineBarrier(
+				command_buffer,
+				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
+				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+				0,
+				0, nullptr,
+				0, nullptr,
+				1, &image_barrier                         // The image barrier handles layout + visibility
+			);
+		}
 
 
 		// Overlay
@@ -352,44 +351,34 @@ namespace vulkan {
 
 			vkCmdDispatch(command_buffer, _size.width, _size.height, 1);
 
-			VkImageMemoryBarrier imageBarrier{};
-			imageBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-			imageBarrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
-			imageBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;        // Graphics will read image
-			imageBarrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;              // Layout required for storage image writes
-			imageBarrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // Layout optimal for texture sampling
-			imageBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			imageBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			imageBarrier.image = _result_image.image();
-			imageBarrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			imageBarrier.subresourceRange.baseMipLevel = 0;
-			imageBarrier.subresourceRange.levelCount = 1;
-			imageBarrier.subresourceRange.baseArrayLayer = 0;
-			imageBarrier.subresourceRange.layerCount = 1;
+			{
+				VkImageMemoryBarrier image_barrier{};
+				image_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+				image_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
+				image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;        // Graphics will read image
+				image_barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;              // Layout required for storage image writes
+				image_barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // Layout optimal for texture sampling
+				image_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				image_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				image_barrier.image = _result_image.image();
+				image_barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+				image_barrier.subresourceRange.baseMipLevel = 0;
+				image_barrier.subresourceRange.levelCount = 1;
+				image_barrier.subresourceRange.baseArrayLayer = 0;
+				image_barrier.subresourceRange.layerCount = 1;
 
-			vkCmdPipelineBarrier(
-				command_buffer,
-				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,   // Wait for compute dispatch to finish writing
-				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
-				0, 
-				0, nullptr,
-				0, nullptr,
-				1, &imageBarrier                         // The image barrier handles layout + visibility
-			);
+				vkCmdPipelineBarrier(
+					command_buffer,
+					VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,   // Wait for compute dispatch to finish writing
+					VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+					0, 
+					0, nullptr,
+					0, nullptr,
+					1, &image_barrier                         // The image barrier handles layout + visibility
+				);
+			}
 
 		}
-
-		auto wait_stages = std::array{
-			VkPipelineStageFlags(VK_PIPELINE_STAGE_VERTEX_INPUT_BIT),
-			VkPipelineStageFlags(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
-		};
-
-		auto submit_info = VkSubmitInfo{};
-		submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-		submit_info.pWaitDstStageMask = wait_stages.data();
-		submit_info.commandBufferCount = 1;
-		submit_info.pCommandBuffers = &command_buffer;
-		return nullptr;
 	}
 
 	RenderPass const &InstancedPass::render_pass() const {

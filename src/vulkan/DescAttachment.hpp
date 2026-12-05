@@ -87,6 +87,17 @@ namespace vulkan {
 			DescAttachment &add_uniform(Uniform &uniform);
 
 			/**
+			 * @brief Attaches multiple uniforms
+			 */
+			template<std::derived_from<Uniform> U>
+			DescAttachment &add_uniforms(std::vector<U> &uniforms) {
+				for (auto &uniform : uniforms) {
+					add_uniform(uniform.buffer(), uniform.size());
+				}
+				return *this;
+			}
+
+			/**
 			 * @brief Attaches a raw buffer as a uniform
 			 */
 			DescAttachment &add_uniform(VkBuffer buffer, size_t buffer_size);
@@ -143,13 +154,15 @@ namespace vulkan {
 			/**
 			 * @brief Resolves the VkWriteDescriptorSet
 			 *
+			 * @param[in] index
+			 *
 			 * Will throw an error if there isn't enough information provided or
 			 * contradictory information is provided
 			 *
 			 * The binding index needs to be handeled by the caller.
 			 * VkWriteDescriptorSet contains points to bojects stored by DescAttachment.
 			 */
-			util::Result<VkWriteDescriptorSet, Error> descriptor_write();
+			util::Result<VkWriteDescriptorSet, Error> descriptor_write(size_t index = 0);
 
 			/**
 			 * @brief Get a debug description of the os
@@ -173,8 +186,7 @@ namespace vulkan {
 			VkImageLayout _image_layout = VK_IMAGE_LAYOUT_UNDEFINED;
 			VkSampler _sampler;
 
-			VkBuffer _buffer = nullptr;
-			size_t _buffer_size = 0;
+			std::vector<std::tuple<VkBuffer, size_t>> _buffers;
 
 			// Helper constructor classes
 			VkDescriptorBufferInfo _buffer_info;

@@ -107,7 +107,7 @@ namespace vulkan {
 		auto err = vkAcquireNextImageKHR(_device, _swapchain, UINT64_MAX, *_semaphores[_semaphore_index].image_acquired, nullptr, &_frame_index);
 		if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
 			_swapchain_rebuild = true;
-			return Error(ErrorType::VULKAN, "Could not acquire next image KHR", VkError(err));
+			return Error(ErrorType::BEGIN_FAILED, "Could not acquire frame");
 		}
 
 		if (auto err = frame().fence.wait()) {
@@ -119,7 +119,7 @@ namespace vulkan {
 			begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 			begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 			if (auto err = vkBeginCommandBuffer(frame().command_buffer, &begin_info)) {
-				return Error(ErrorType::VULKAN, "Could not begin command buffer", VkError(err));
+				return Error(ErrorType::BEGIN_FAILED, "Could not begin command buffer", VkError(err));
 			}
 		}
 
@@ -198,6 +198,10 @@ namespace vulkan {
 
 	uint32_t Window::height() const {
 		return _height;
+	}
+
+	uint32_t Window::index() const {
+		return _frame_index;
 	}
 
 	util::Result<VkSurfaceFormatKHR, Error> Window::_select_surface_format() {
