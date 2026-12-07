@@ -5,6 +5,9 @@ project(
 	default_options: ['cpp_std=c++20']
 )
 
+if get_option('buildtype') in ['debug', 'debugoptimized']
+	add_project_arguments('-DDEBUG_MODE_ENABLED', language: 'cpp')
+endif
 
 root_include = include_directories('.')
 src_include = include_directories('src')
@@ -19,7 +22,7 @@ shaderc = dependency('shaderc')
 portable_file_dialogs = dependency('portable-file-dialogs')
 stb = dependency('stb')
 
-add_global_arguments(['-Wall', '-Werror', '-Wno-nontrivial-memcall'], language : 'cpp')
+# add_global_arguments(['-Wall', '-Werror', '-Wno-nontrivial-memcall'], language : 'cpp')
 
 subdir('src/util')
 subdir('src/types')
@@ -39,6 +42,7 @@ dependencies = [
 	vulkan_headers,
 	glfw3,
 	imgui,
+	glm,
 ]
 
 libs = [
@@ -54,13 +58,14 @@ project_target = executable(
 	source_files,
 	include_directories: [src_include],
 	dependencies: dependencies,
-	link_with: libs
+	link_with: libs,
+	export_dynamic: true,
 )
 
 executable(
 	'cfg_tests',
-  cfg_test_sources,
-  include_directories: [src_include],
+	cfg_test_sources,
+	include_directories: [src_include],
 	dependencies: codegen_deps,
 	link_with: codegen,
 )

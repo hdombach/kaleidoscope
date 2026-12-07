@@ -55,14 +55,6 @@ namespace vulkan {
 			return Error(ErrorType::VULKAN, "Could not create fence", VkError(err.value()));
 		}
 
-		if (auto err = Semaphore::create("Instanced pass semaphore").move_or(p->_semaphore)) {
-			return Error(ErrorType::VULKAN, "Could not create semaphore", VkError(err.value()));
-		}
-
-		if (auto err = p->_create_command_buffer().move_or(p->_command_buffer)) {
-			return Error(ErrorType::MISC, "Could not create command buffer", err.value());
-		}
-
 		if (auto err = p->_regenerate().move_or()) {
 			return Error(ErrorType::MISC, "Could not create resources needed rendering preview", err.value());
 		}
@@ -185,33 +177,16 @@ namespace vulkan {
 		return has_value();
 	}
 
-	VkSemaphore InstancedPass::render(
-		VkSemaphore semaphore,
-		types::Camera const &camera
+	void InstancedPass::render(
+		types::Camera const &camera,
+		VkCommandBuffer command_buffer
 	) {
-		VkResult r;
-
-		if (_size.width == 0 || _size.height == 0) return semaphore;
-
-		if ((r = _fence.wait()) != VK_SUCCESS) {
-			log_error() << "Problem waiting on fence: " << VkError::type_str(r) << std::endl;
-		}
-		if ((r = _fence.reset()) != VK_SUCCESS) {
-			log_error() << "Problem reseting fence: " << VkError::type_str(r) << std::endl;
-		}
+		if (_size.width == 0 || _size.height == 0) return;
 
 		if (auto err = _regenerate().move_or()) {
 			log_error() << "Could not create resources required for render preview:\n" << err.value();
-			return semaphore;
+			return;
 		}
-
-		util::require(vkResetCommandBuffer(_command_buffer, 0));
-
-		auto begin_info = VkCommandBufferBeginInfo{};
-		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		begin_info.flags = 0;
-		begin_info.pInheritanceInfo = nullptr;
-		util::require(vkBeginCommandBuffer(_command_buffer, &begin_info));
 
 		auto viewport = VkViewport{};
 		viewport.x = 0.0f;
@@ -220,12 +195,12 @@ namespace vulkan {
 		viewport.height = static_cast<float>(_size.height);
 		viewport.minDepth = 0.0f;
 		viewport.maxDepth = 1.0f;
-		vkCmdSetViewport(_command_buffer, 0, 1, &viewport);
+		vkCmdSetViewport(command_buffer, 0, 1, &viewport);
 
 		auto scissor = VkRect2D{};
 		scissor.offset = {0, 0};
 		scissor.extent = _size;
-		vkCmdSetScissor(_command_buffer, 0, 1, &scissor);
+		vkCmdSetScissor(command_buffer, 0, 1, &scissor);
 
 		auto render_pass_info = VkRenderPassBeginInfo{};
 		render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -239,10 +214,10 @@ namespace vulkan {
 		render_pass_info.clearValueCount = static_cast<uint32_t>(clear_values.size());
 		render_pass_info.pClearValues = clear_values.data();
 
-		vkCmdBeginRenderPass(_command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
+		vkCmdBeginRenderPass(command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
 
 		log_assert(_pipeline, "Instanced pipeline does not exist");
-		vkCmdBindPipeline(_command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline.pipeline());
+		vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline.pipeline());
 
 		_prim_uniform.set_value(GlobalPrevPassUniform::create(camera));
 
@@ -256,7 +231,7 @@ namespace vulkan {
 			};
 
 			vkCmdBindDescriptorSets(
-				_command_buffer,
+				command_buffer,
 				VK_PIPELINE_BIND_POINT_GRAPHICS,
 				_pipeline.pipeline_layout(),
 				0,
@@ -268,26 +243,26 @@ namespace vulkan {
 
 			VkBuffer vertex_buffers[] = {mesh.vertex_buffer().buffer()};
 			VkDeviceSize offsets[] = {0};
-			vkCmdBindVertexBuffers(_command_buffer, 0, 1, vertex_buffers, offsets);
+			vkCmdBindVertexBuffers(command_buffer, 0, 1, vertex_buffers, offsets);
 			vkCmdBindIndexBuffer(
-				_command_buffer,
+				command_buffer,
 				mesh.index_buffer().buffer(),
 				0,
 				VK_INDEX_TYPE_UINT32
 			);
 
 			vkCmdDrawIndexed(
-				_command_buffer,
+				command_buffer,
 				mesh.index_count(),
 				mesh.instance_count(),
 				0, 0, 0
 			);
 		}
 
-		vkCmdEndRenderPass(_command_buffer);
+		vkCmdEndRenderPass(command_buffer);
 
 
-		{
+		{ // DE and composite
 			auto render_pass_info = VkRenderPassBeginInfo{};
 			render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
 			render_pass_info.renderPass = _composite_pipeline.render_pass().render_pass();
@@ -300,15 +275,15 @@ namespace vulkan {
 			render_pass_info.clearValueCount = static_cast<uint32_t>(clear_values.size());
 			render_pass_info.pClearValues = clear_values.data();
 
-			vkCmdBeginRenderPass(_command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
-			vkCmdBindPipeline(_command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _composite_pipeline.pipeline());
+			vkCmdBeginRenderPass(command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
+			vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, _composite_pipeline.pipeline());
 
 			auto descriptor_sets = std::array{
 				_composite_descriptor_set.descriptor_set(),
 			};
 
 			vkCmdBindDescriptorSets(
-				_command_buffer,
+				command_buffer,
 				VK_PIPELINE_BIND_POINT_GRAPHICS,
 				_composite_pipeline.pipeline_layout(),
 				0,
@@ -318,17 +293,45 @@ namespace vulkan {
 				nullptr
 			);
 
-			vkCmdDraw(_command_buffer, 6, 1, 0, 0);
+			vkCmdDraw(command_buffer, 6, 1, 0, 0);
 
-			vkCmdEndRenderPass(_command_buffer);
+			vkCmdEndRenderPass(command_buffer);
 		}
+
+		{
+			VkImageMemoryBarrier image_barrier{};
+			image_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+			image_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
+			image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
+			image_barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
+			image_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL; // Layout optimal for texture sampling
+			image_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+			image_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+			image_barrier.image = _result_image.image();
+			image_barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+			image_barrier.subresourceRange.baseMipLevel = 0;
+			image_barrier.subresourceRange.levelCount = 1;
+			image_barrier.subresourceRange.baseArrayLayer = 0;
+			image_barrier.subresourceRange.layerCount = 1;
+
+			vkCmdPipelineBarrier(
+				command_buffer,
+				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
+				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+				0,
+				0, nullptr,
+				0, nullptr,
+				1, &image_barrier                         // The image barrier handles layout + visibility
+			);
+		}
+
 
 		// Overlay
 		{
 			_overlay_uniform.set_value({_scene->selected_node()});
 
 			vkCmdBindPipeline(
-				_command_buffer,
+				command_buffer,
 				VK_PIPELINE_BIND_POINT_COMPUTE,
 				_overlay_pipeline.pipeline()
 			);
@@ -336,7 +339,7 @@ namespace vulkan {
 			auto descriptor_set = _overlay_descriptor_set.descriptor_set();
 
 			vkCmdBindDescriptorSets(
-				_command_buffer,
+				command_buffer,
 				VK_PIPELINE_BIND_POINT_COMPUTE,
 				_overlay_pipeline.pipeline_layout(),
 				0,
@@ -346,36 +349,36 @@ namespace vulkan {
 				nullptr
 			);
 
-			vkCmdDispatch(_command_buffer, _size.width, _size.height, 1);
+			vkCmdDispatch(command_buffer, _size.width, _size.height, 1);
+
+			{
+				VkImageMemoryBarrier image_barrier{};
+				image_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+				image_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
+				image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;        // Graphics will read image
+				image_barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;              // Layout required for storage image writes
+				image_barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // Layout optimal for texture sampling
+				image_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				image_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				image_barrier.image = _result_image.image();
+				image_barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+				image_barrier.subresourceRange.baseMipLevel = 0;
+				image_barrier.subresourceRange.levelCount = 1;
+				image_barrier.subresourceRange.baseArrayLayer = 0;
+				image_barrier.subresourceRange.layerCount = 1;
+
+				vkCmdPipelineBarrier(
+					command_buffer,
+					VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,   // Wait for compute dispatch to finish writing
+					VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+					0, 
+					0, nullptr,
+					0, nullptr,
+					1, &image_barrier                         // The image barrier handles layout + visibility
+				);
+			}
+
 		}
-
-		util::require(vkEndCommandBuffer(_command_buffer), "Problem ending command buffer: ");
-
-		VkSemaphore finish_semaphore = _semaphore.get();
-
-		auto wait_stages = std::array{
-			VkPipelineStageFlags(VK_PIPELINE_STAGE_VERTEX_INPUT_BIT),
-			VkPipelineStageFlags(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
-		};
-
-		auto submit_info = VkSubmitInfo{};
-		submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-		submit_info.pWaitDstStageMask = wait_stages.data();
-		submit_info.commandBufferCount = 1;
-		submit_info.pCommandBuffers = &_command_buffer;
-		if (semaphore) {
-			submit_info.waitSemaphoreCount = 1;
-			submit_info.pWaitSemaphores = &semaphore;
-		}
-		submit_info.signalSemaphoreCount = 1;
-		submit_info.pSignalSemaphores = &finish_semaphore;
-
-		util::require(
-			vkQueueSubmit(Graphics::DEFAULT->graphics_queue(), 1, &submit_info, _fence.get()),
-			"Problem submitting queue: "
-		);
-
-		return finish_semaphore;
 	}
 
 	RenderPass const &InstancedPass::render_pass() const {
@@ -518,16 +521,19 @@ namespace vulkan {
 		bool composite_framebuffer = false;
 
 		if (_material_buffer_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_material_buffer.destroy();
 			_material_buffer_dirty = false;
 		}
 
 		if (_node_buffer_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_node_buffer.destroy();
 			_node_buffer_dirty = false;
 		}
 
 		if (_images_dirty) {
+			Graphics::DEFAULT->wait_idle();
 			_destroy_images();
 			_images_dirty = false;
 		}
@@ -546,13 +552,13 @@ namespace vulkan {
 		}
 
 		if (!_prim_uniform.has_value()) {
-			if (auto err = MappedPrevPassUniform::create().move_or(_prim_uniform)) {
+			if (auto err = MappedPrevPassUniform::create("Instanced pass primary uniform").move_or(_prim_uniform)) {
 				return Error(ErrorType::SHADER_RESOURCE, "Could not create primary uniform", err.value());
 			}
 		}
 
 		if (!_overlay_uniform.has_value()) {
-			if (auto err = MappedOverlayUniform::create().move_or(_overlay_uniform)) {
+			if (auto err = MappedOverlayUniform::create("Instanced pass overlay uniform").move_or(_overlay_uniform)) {
 				return Error(ErrorType::SHADER_RESOURCE, "Could not create overlay uniform", err.value());
 			}
 		}
@@ -579,7 +585,7 @@ namespace vulkan {
 
 		if (!_render_pass.has_value()) {
 			main_framebuffer = false;
-			if (auto err = RenderPass::create(_frame_attachments()).move_or(_render_pass)) {
+			if (auto err = RenderPass::create(_frame_attachments(), "Deferred mesh").move_or(_render_pass)) {
 				return Error(ErrorType::MISC, "Could not create main render pass", err.value());
 			}
 		}
@@ -592,7 +598,7 @@ namespace vulkan {
 
 		if (!_composite_render_pass.has_value()) {
 			composite_framebuffer = false;
-			if (auto err = RenderPass::create(_composite_frame_attachments()).move_or(_composite_render_pass)) {
+			if (auto err = RenderPass::create(_composite_frame_attachments(), "Composite").move_or(_composite_render_pass)) {
 				return Error(ErrorType::MISC, "Could not create composite render pass", err.value());
 			}
 		}
@@ -667,7 +673,7 @@ namespace vulkan {
 				<< util::add_strnum(source_code) << std::endl;
 
 			if (auto err = Shader::from_source_code(
-				source_code, Shader::Type::Vertex
+				source_code, Shader::Type::Vertex, "Instanced vert cg"
 			).move_or(vert_shader)) {
 				return Error(ErrorType::MISC, "Problem parsing instanced vert shader", err.value());
 			}
@@ -688,7 +694,7 @@ namespace vulkan {
 				<< util::add_strnum(source_code) << std::endl;
 
 			if (auto err = Shader::from_source_code(
-					source_code, Shader::Type::Fragment
+					source_code, Shader::Type::Fragment, "Instanced frag cg"
 			).move_or(frag_shader)) {
 				return Error(ErrorType::MISC, "Problem parsing instanced frag shader", err.value());
 			}
@@ -743,7 +749,7 @@ namespace vulkan {
 
 		{
 			auto vert_source_code = util::readEnvFile("assets/shaders/unit_square.vert");
-			if (auto err = Shader::from_source_code(vert_source_code, Shader::Type::Vertex).move_or(vert_shader)) {
+			if (auto err = Shader::from_source_code(vert_source_code, Shader::Type::Vertex, "unit_square.vert").move_or(vert_shader)) {
 				return Error(ErrorType::VULKAN, "could not load unit square shader", err.value());
 			}
 		}
@@ -753,7 +759,8 @@ namespace vulkan {
 
 			if (auto err = Shader::from_source_code(
 					source_code,
-					Shader::Type::Fragment
+					Shader::Type::Fragment,
+					"composite cg"
 			).move_or(frag_shader)) {
 				return Error(ErrorType::MISC, "Problem parsing instanced composite shader", err.value());
 			}
@@ -800,7 +807,7 @@ namespace vulkan {
 		auto start = log_start_timer();
 		source_code = cg::TemplGen::codegen(source_code, args, "instanced_overlay.comp.cg").value();
 		log_info() << "instanced_overlay took " << start << std::endl;
-		auto compute_shader = Shader::from_source_code(source_code, Shader::Type::Compute);
+		auto compute_shader = Shader::from_source_code(source_code, Shader::Type::Compute, "Instanced overlay cg");
 		log_info() << "\n" << util::add_strnum(source_code) << std::endl;
 		if (!compute_shader) {
 			log_fatal_error() << "Overlay error " << compute_shader.error() << std::endl;
@@ -838,7 +845,8 @@ namespace vulkan {
 			| VK_IMAGE_USAGE_SAMPLED_BIT,
 			"InstancedPass depth buffer",
 			VK_IMAGE_ASPECT_DEPTH_BIT,
-			VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+			VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+			VK_IMAGE_TILING_OPTIMAL
 		).move_or(_depth_image)) {
 			return Error(ErrorType::VULKAN, "Could not create depth image", err.value());
 		}
@@ -891,14 +899,6 @@ namespace vulkan {
 		).move_or(_result_image)) {
 			return Error(ErrorType::VULKAN, "Could not create result image", err.value());
 		}
-
-		Graphics::DEFAULT->transition_image_layout(
-			_result_image.image(),
-			_RESULT_IMAGE_FORMAT,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_GENERAL,
-			1
-		);
 
 		if (auto err = Image::create(
 				_size,
@@ -960,7 +960,7 @@ namespace vulkan {
 		_imgui_descriptor_set = ImGui_ImplVulkan_AddTexture(
 			*Graphics::DEFAULT->main_texture_sampler(),
 			_result_image.image_view(),
-			VK_IMAGE_LAYOUT_GENERAL
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		);
 
 		return {};
@@ -978,7 +978,7 @@ namespace vulkan {
 
 	std::vector<FrameAttachment> InstancedPass::_composite_frame_attachments() {
 		return {
-			FrameAttachment::create(_result_image).set_image_layout(VK_IMAGE_LAYOUT_GENERAL),
+			FrameAttachment::create(_result_image).set_image_layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL),
 			FrameAttachment::create(_node_image_post).set_image_layout(VK_IMAGE_LAYOUT_GENERAL),
 		};
 	}
@@ -1008,7 +1008,7 @@ namespace vulkan {
 			nodes.push_back(VImpl::create_empty());
 		}
 
-		if (auto err = StaticBuffer::create(nodes).move_or(_node_buffer)) {
+		if (auto err = StaticBuffer::create(nodes, "Node attributes").move_or(_node_buffer)) {
 			if (err->type() != vulkan::ErrorType::EMPTY_BUFFER) {
 				log_error() << err.value() << std::endl;
 			}
@@ -1069,6 +1069,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Shared instanced pass deferred"
@@ -1098,7 +1099,7 @@ namespace vulkan {
 			.set_sampler(Graphics::DEFAULT->near_texture_sampler());
 		attachments[0][3]
 			.add_image(_uv_image)
-			.set_sampler(Graphics::DEFAULT->main_texture_sampler());
+			.set_sampler(Graphics::DEFAULT->near_texture_sampler());
 		attachments[0][4]
 			.add_image(_depth_buf_image)
 			.set_sampler(Graphics::DEFAULT->main_texture_sampler());
@@ -1108,6 +1109,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_composite_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Instanced composite pass"
@@ -1127,6 +1129,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_overlay_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Instanced overlay pass"

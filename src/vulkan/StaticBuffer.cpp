@@ -2,6 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "util/log.hpp"
 #include "util/result.hpp"
 #include "graphics.hpp"
 
@@ -9,7 +10,8 @@ namespace vulkan {
 	util::Result<StaticBuffer, Error> StaticBuffer::create(
 		void *data,
 		VkDeviceSize range,
-		VkBufferUsageFlags usage
+		VkBufferUsageFlags usage,
+		std::string const &debug_name
 	) {
 		auto result = StaticBuffer();
 
@@ -28,6 +30,9 @@ namespace vulkan {
 				VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 
 				staging_buffer, 
 				staging_buffer_memory);
+
+		Graphics::DEFAULT->set_debug_name(staging_buffer, debug_name + " staging");
+		Graphics::DEFAULT->set_debug_name(staging_buffer_memory, debug_name + " staging");
 
 		void *mapped_data;
 		auto res = vkMapMemory(
@@ -52,10 +57,16 @@ namespace vulkan {
 				result._buffer,
 				result._buffer_memory);
 
+		Graphics::DEFAULT->set_debug_name(result._buffer, debug_name);
+		Graphics::DEFAULT->set_debug_name(result._buffer_memory, debug_name);
+
 		Graphics::DEFAULT->copy_buffer(staging_buffer, result._buffer, range);
 
 		vkDestroyBuffer(Graphics::DEFAULT->device(), staging_buffer, nullptr);
 		vkFreeMemory(Graphics::DEFAULT->device(), staging_buffer_memory, nullptr);
+
+		staging_buffer = nullptr;
+		staging_buffer_memory = nullptr;
 
 		return {std::move(result)};
 	}

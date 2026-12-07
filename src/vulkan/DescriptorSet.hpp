@@ -89,6 +89,7 @@ namespace vulkan {
 			 */
 			static util::Result<DescriptorSets, Error> create(
 				std::vector<DescAttachment> &attachments,
+				uint32_t count,
 				DescriptorSetLayout const &layout,
 				DescriptorPool const &pool,
 				std::string const &debug_name

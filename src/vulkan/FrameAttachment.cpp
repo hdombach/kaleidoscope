@@ -4,6 +4,7 @@
 
 #include "Image.hpp"
 #include "vulkan/Error.hpp"
+#include "util/format.hpp"
 
 namespace vulkan {
 	FrameAttachment FrameAttachment::create(const Image &image) {
@@ -22,6 +23,7 @@ namespace vulkan {
 				attachment._clear_color = {{{0}}};
 				break;
 			case VK_FORMAT_R8_SRGB:
+			case VK_FORMAT_R8_UNORM:
 				attachment._clear_color = {{{0}}};
 				break;
 			case VK_FORMAT_R32G32_SFLOAT:
@@ -112,6 +114,7 @@ namespace vulkan {
 		auto blend_attachment = VkPipelineColorBlendAttachmentState{};
 		switch (_image->format()) {
 			case VK_FORMAT_R8G8B8A8_SRGB:
+			case VK_FORMAT_R8G8B8A8_UNORM:
 				blend_attachment.colorWriteMask =
 					VK_COLOR_COMPONENT_R_BIT |
 					VK_COLOR_COMPONENT_G_BIT |
@@ -127,6 +130,7 @@ namespace vulkan {
 				break;
 			case VK_FORMAT_R16_UINT:
 			case VK_FORMAT_R8_SRGB:
+			case VK_FORMAT_R8_UNORM:
 			case VK_FORMAT_R32_SFLOAT:
 				blend_attachment.colorWriteMask =
 					VK_COLOR_COMPONENT_R_BIT |

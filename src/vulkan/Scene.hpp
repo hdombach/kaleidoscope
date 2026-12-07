@@ -53,8 +53,8 @@ namespace vulkan {
 			int render_rate() const;
 			void set_render_rate(int rate);
 			void set_is_preview(bool is_preview);
-			VkSemaphore render_preview(VkSemaphore semaphore);
-			VkSemaphore render_raytrace(VkSemaphore semaphore);
+			void render_preview(VkCommandBuffer command_buffer);
+			void render_raytrace(VkCommandBuffer command_buffer, uint32_t frame_index);
 			void update();
 
 			void set_selected_node(uint32_t n) { _selected_node = n; }

@@ -8,6 +8,7 @@
 #include "RayPassMesh.hpp"
 #include "RayPassNode.hpp"
 #include "../PassUtil.hpp"
+#include "Window.hpp"
 #include "codegen/TemplGen.hpp"
 #include "util/log.hpp"
 #include "util/result.hpp"
@@ -96,23 +97,11 @@ namespace vulkan {
 			return Error(ErrorType::MISC, "Could not create images", err.value());
 		}
 
-		if (auto err = MappedComputeUniform::create().move_or(result->_mapped_uniform)) {
-			return Error(ErrorType::VULKAN, "Could not create mapped uniform", {err.value()});
-		}
-
-		auto command_info = VkCommandBufferAllocateInfo{};
-		command_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-		command_info.commandPool = Graphics::DEFAULT->command_pool();
-		command_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-		command_info.commandBufferCount = 1;
-
-		auto res = vkAllocateCommandBuffers(
-				Graphics::DEFAULT->device(),
-				&command_info,
-				&result->_command_buffer);
-
-		if (res != VK_SUCCESS) {
-			return Error(ErrorType::VULKAN, "Could not allocate command buffers", VkError(res));
+		for (auto i = 0; i < Window::IMAGE_COUNT; i++) {
+			result->_mapped_uniforms.push_back(MappedComputeUniform());
+			if (auto err = MappedComputeUniform::create(std::format("Ray pass uniform #{}", i)).move_or(result->_mapped_uniforms.back())) {
+				return Error(ErrorType::VULKAN, "Could not create mapped uniform", {err.value()});
+			}
 		}
 
 		result->_vertex_dirty_bit = true;
@@ -151,11 +140,8 @@ namespace vulkan {
 		other._imgui_descriptor_set = nullptr;
 
 		_pipeline = std::move(other._pipeline);
-		
-		_command_buffer = other._command_buffer;
-		other._command_buffer = nullptr;
 
-		_mapped_uniform = std::move(other._mapped_uniform);
+		_mapped_uniforms = std::move(other._mapped_uniforms);
 
 		_mesh_observer = std::move(other._mesh_observer);
 
@@ -202,10 +188,8 @@ namespace vulkan {
 		_imgui_descriptor_set = other._imgui_descriptor_set;
 		other._imgui_descriptor_set = nullptr;
 		_pipeline = std::move(other._pipeline);
-		_command_buffer = other._command_buffer;
-		other._command_buffer = nullptr;
 
-		_mapped_uniform = std::move(other._mapped_uniform);
+		_mapped_uniforms = std::move(other._mapped_uniforms);
 		_mesh_observer = std::move(other._mesh_observer);
 		_material_observer = std::move(other._material_observer);
 		_node_observer = std::move(other._node_observer);
@@ -241,12 +225,12 @@ namespace vulkan {
 		return _result_image.image_view();
 	}
 
-	VkSemaphore RayPass::submit(
-			Node &node,
-			uint32_t count,
-			ComputeUniform uniform,
-			VkSemaphore semaphore)
-	{
+	void RayPass::submit(
+		uint32_t count,
+		ComputeUniform uniform,
+		VkCommandBuffer command_buffer,
+		uint32_t frame_index
+	) {
 		auto rand = std::random_device();
 		auto dist = std::uniform_int_distribution<uint32_t>();
 		static glm::u32vec4 seed = {1919835750, 2912171293, 1124614627, 4259748986};
@@ -256,7 +240,6 @@ namespace vulkan {
 			auto res = _create_pipeline();
 			if (!res) {
 				log_error() << "problem creating pipeline: " << res.error() << std::endl;
-				return nullptr;
 			}
 		}
 		if (!_descriptor_set.has_value()) {
@@ -265,13 +248,8 @@ namespace vulkan {
 			}
 		}
 
-		auto submit_info = VkSubmitInfo{};
-		submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-
-		vkWaitForFences(Graphics::DEFAULT->device(), 1, &_pass_fence.get(), VK_TRUE, UINT64_MAX);
-		vkResetFences(Graphics::DEFAULT->device(), 1, &_pass_fence.get());
-
-		vkResetCommandBuffer(_command_buffer, 0);
+		//vkWaitForFences(Graphics::DEFAULT->device(), 1, &_pass_fence.get(), VK_TRUE, UINT64_MAX);
+		//vkResetFences(Graphics::DEFAULT->device(), 1, &_pass_fence.get());
 
 		uniform.seed = seed;
 		uniform.ray_count = _ray_count;
@@ -288,14 +266,9 @@ namespace vulkan {
 			_compute_index = 0;
 			_ray_count++;
 		}
-		
-		_mapped_uniform.set_value(uniform);
+	
+		_mapped_uniforms[frame_index].set_value(uniform);
 
-		auto begin_info = VkCommandBufferBeginInfo{};
-		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		if (vkBeginCommandBuffer(_command_buffer, &begin_info) != VK_SUCCESS) {
-			log_error() << "Couldn't begin command buffer" << std::endl;
-		}
 		VkClearColorValue clear_color = {{0.0, 0.0, 0.0, 0.0}};
 		VkImageSubresourceRange range;
 
@@ -308,46 +281,21 @@ namespace vulkan {
 			range.baseArrayLayer = 0;
 			range.layerCount = 1;
 			range.levelCount = 1;
-			vkCmdClearColorImage(_command_buffer, _accumulator_image.image(), VK_IMAGE_LAYOUT_GENERAL, &clear_color, 1, &range);
+			vkCmdClearColorImage(command_buffer, _accumulator_image.image(), VK_IMAGE_LAYOUT_GENERAL, &clear_color, 1, &range);
 		}
-		vkCmdBindPipeline(_command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, _pipeline.pipeline());
-		auto descriptor_set = _descriptor_set.descriptor_set(0);
+		vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, _pipeline.pipeline());
+		auto descriptor_set = _descriptor_set.descriptor_set(frame_index);
 		vkCmdBindDescriptorSets(
-				_command_buffer,
-				VK_PIPELINE_BIND_POINT_COMPUTE,
-				_pipeline.pipeline_layout(),
-				0,
-				1,
-				&descriptor_set,
-				0,
-				nullptr);
-		vkCmdDispatch(_command_buffer, count, 1, 1);
-		if (vkEndCommandBuffer(_command_buffer) != VK_SUCCESS) {
-			log_error() << "Couldn't end command buffer" << std::endl;
-		}
-
-		auto ray_semaphore = _semaphore.get();
-
-		submit_info.commandBufferCount = 1;
-		submit_info.pCommandBuffers = &_command_buffer;
-		if (semaphore) {
-			VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT; 
-			submit_info.pWaitSemaphores = &semaphore;
-			submit_info.waitSemaphoreCount = 1;
-			submit_info.pWaitDstStageMask = &wait_stage;
-		}
-		submit_info.signalSemaphoreCount = 1;
-		submit_info.pSignalSemaphores = &ray_semaphore;
-
-		auto res = vkQueueSubmit(Graphics::DEFAULT->compute_queue(), 1, &submit_info, *_pass_fence);
-		if (res != VK_SUCCESS) {
-			log_error() << "Problem submitting queue" << std::endl;
-		}
-		return ray_semaphore;
-	}
-
-	MappedComputeUniform &RayPass::current_uniform_buffer() {
-		return _mapped_uniform;
+			command_buffer,
+			VK_PIPELINE_BIND_POINT_COMPUTE,
+			_pipeline.pipeline_layout(),
+			0,
+			1,
+			&descriptor_set,
+			0,
+			nullptr
+		);
+		vkCmdDispatch(command_buffer, count, 1, 1);
 	}
 
 	void RayPass::resize(VkExtent2D size) {
@@ -465,7 +413,7 @@ namespace vulkan {
 
 		attachments[0][0].add_image_target(_result_image.image_view());
 		attachments[0][1].add_image_target(_accumulator_image.image_view());
-		attachments[0][2].add_uniform(_mapped_uniform);
+		attachments[0][2].add_uniforms(_mapped_uniforms);
 		attachments[0][3].add_buffer(_vertex_buffer);
 		attachments[0][4].add_buffer(_bvnode_buffer);
 		attachments[0][5].add_buffer(_node_buffer);
@@ -476,6 +424,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				Window::IMAGE_COUNT,
 				_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Ray pass"
@@ -487,7 +436,7 @@ namespace vulkan {
 	}
 
 	util::Result<void, RayPass::Error> RayPass::_create_pipeline() {
-		auto compute_shader = Shader::from_source_code(_codegen(used_textures().size()), Shader::Type::Compute);
+		auto compute_shader = Shader::from_source_code(_codegen(used_textures().size()), Shader::Type::Compute, "raytrace cg");
 		if (!compute_shader) {
 			return Error(ErrorType::VULKAN, "Could not compile compute shader code", compute_shader.error());
 		}
@@ -532,7 +481,7 @@ namespace vulkan {
 		// result image
 		if (auto err = Image::create(
 			_size,
-			VK_FORMAT_R8G8B8A8_SRGB,
+			VK_FORMAT_R8G8B8A8_UNORM,
 			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
 				| VK_IMAGE_USAGE_STORAGE_BIT
 				| VK_IMAGE_USAGE_SAMPLED_BIT,
@@ -543,7 +492,7 @@ namespace vulkan {
 
 		Graphics::DEFAULT->transition_image_layout(
 			_result_image.image(),
-			VK_FORMAT_R8G8B8A8_SRGB,
+			VK_FORMAT_R8G8B8A8_UNORM,
 			VK_IMAGE_LAYOUT_UNDEFINED,
 			VK_IMAGE_LAYOUT_GENERAL,
 			1
@@ -552,7 +501,7 @@ namespace vulkan {
 		_imgui_descriptor_set = ImGui_ImplVulkan_AddTexture(
 			*Graphics::DEFAULT->main_texture_sampler(), 
 			_result_image.image_view(), 
-			VK_IMAGE_LAYOUT_GENERAL
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		);
 		log_assert(_imgui_descriptor_set, "imgui descriptor set must be initialized");
 
@@ -635,7 +584,7 @@ namespace vulkan {
 			vertices.push_back(vulkan::Vertex());
 		}
 
-		if (auto buffer = StaticBuffer::create(vertices)) {
+		if (auto buffer = StaticBuffer::create(vertices, "Combined vertices")) {
 			_vertex_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {
@@ -643,7 +592,7 @@ namespace vulkan {
 			}
 		}
 
-		if (auto buffer = StaticBuffer::create(bvnodes)) {
+		if (auto buffer = StaticBuffer::create(bvnodes, "BVNode tree")) {
 			_bvnode_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {
@@ -662,7 +611,7 @@ namespace vulkan {
 			nodes.push_back(RayPassNode::VImpl::create_empty());
 		}
 
-		if (auto buffer = StaticBuffer::create(nodes)) {
+		if (auto buffer = StaticBuffer::create(nodes, "Node shared attributes")) {
 			_node_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {

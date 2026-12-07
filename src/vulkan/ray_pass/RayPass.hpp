@@ -81,12 +81,12 @@ namespace vulkan {
 
 			VkDescriptorSet imgui_descriptor_set();
 			VkImageView image_view();
-			VkSemaphore submit(
-					Node &node,
-					uint32_t count,
-					ComputeUniform uniform,
-					VkSemaphore semaphore);
-			MappedComputeUniform &current_uniform_buffer();
+			void submit(
+				uint32_t count,
+				ComputeUniform uniform,
+				VkCommandBuffer command_buffer,
+				uint32_t frame_index
+			);
 
 			RayPassMesh &mesh(uint32_t id) { return _meshes[id]; }
 			RayPassMesh const &mesh(uint32_t id) const { return _meshes[id]; }
@@ -137,8 +137,7 @@ namespace vulkan {
 			DescriptorSets _descriptor_set;
 			VkDescriptorSet _imgui_descriptor_set;
 			Pipeline _pipeline;
-			VkCommandBuffer _command_buffer;
-			MappedComputeUniform _mapped_uniform;
+			std::vector<MappedComputeUniform> _mapped_uniforms;
 			MeshObserver _mesh_observer;
 			MaterialObserver _material_observer;
 			NodeObserver _node_observer;

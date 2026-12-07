@@ -4,6 +4,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "graphics.hpp"
+#include "util/log.hpp"
 #include "util/result.hpp"
 #include "Error.hpp"
 
@@ -17,7 +18,7 @@ namespace vulkan {
 				_uniform_buffer_mapped(nullptr)
 			{}
 
-			static util::Result<Uniform, Error> create(size_t buffer_s) {
+			static util::Result<Uniform, Error> create(size_t buffer_s, std::string const &debug_name) {
 				auto result = Uniform();
 				
 				result._buffer_s = buffer_s;
@@ -28,6 +29,8 @@ namespace vulkan {
 						VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, 
 						result._buffer, 
 						result._buffer_memory);
+
+				Graphics::DEFAULT->set_debug_name(result._buffer, debug_name);
 
 				auto res = vkMapMemory(
 						Graphics::DEFAULT->device(), 
@@ -126,8 +129,8 @@ namespace vulkan {
 				Uniform(std::move(uniform))
 			{ }
 
-			static util::Result<MappedUniform<T>, Error> create() {
-				if (auto res = Uniform::create(sizeof(T))) 
+			static util::Result<MappedUniform<T>, Error> create(std::string const &debug_name) {
+				if (auto res = Uniform::create(sizeof(T), debug_name)) 
 					return {std::move(res.value())};
 				else
 					return res.error();

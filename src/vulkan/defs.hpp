@@ -5,10 +5,10 @@
 #include <string>
 namespace vulkan {
 
-#ifdef NDEBUG
-	static bool ENABLE_VALIDATION_LAYERS = false;
-#else
+#ifdef DEBUG_MODE_ENABLED
 	static bool ENABLE_VALIDATION_LAYERS = true;
+#else
+	static bool ENABLE_VALIDATION_LAYERS = false;
 #endif
 
 	static const uint32_t WIDTH = 800;
@@ -21,7 +21,7 @@ namespace vulkan {
 			"VK_LAYER_KHRONOS_validation"
 	};
 
-	static std::vector<const char*> DEVICE_EXTENSIONS = {
+	static std::vector<const char*> REQUIRED_DEVICE_EXTENSIONS = {
 			VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 	};
 }

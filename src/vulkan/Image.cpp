@@ -2,7 +2,7 @@
 
 #include "Image.hpp"
 #include "graphics.hpp"
-#include "util/log.hpp"
+#include "util/format.hpp"
 
 namespace vulkan {
 	const std::string Image::format_str(VkFormat format) {
@@ -27,6 +27,8 @@ namespace vulkan {
 				return "VK_FORMAT_R16_UINT";
 			case VK_FORMAT_R8_SRGB:
 				return "VK_FORMAT_R8_SRGB";
+			case VK_FORMAT_R8_UNORM:
+				return "VK_FORMAT_R8_UNORM:";
 			case VK_FORMAT_R8G8_SRGB:
 				return "VK_FORMAT_R8G8_SRGB";
 			default:
@@ -51,13 +53,14 @@ namespace vulkan {
 	}
 
 	util::Result<Image, Error> Image::create(
-			VkExtent2D size,
-			VkFormat format,
-			VkImageUsageFlags usage,
-			std::string const &debug_name,
-			VkImageAspectFlagBits aspect,
-			VkMemoryPropertyFlagBits memory_properties)
-	{
+		VkExtent2D size,
+		VkFormat format,
+		VkImageUsageFlags usage,
+		std::string const &debug_name,
+		VkImageAspectFlagBits aspect,
+		VkMemoryPropertyFlagBits memory_properties,
+		VkImageTiling tiling
+	) {
 		auto result = Image();
 
 		/* Create Image */
@@ -69,7 +72,7 @@ namespace vulkan {
 		image_info.extent.depth = 1;
 		image_info.arrayLayers = 1;
 		image_info.format = format;
-		image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+		image_info.tiling = tiling;
 		image_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 		image_info.usage = usage;
 		image_info.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -122,6 +125,8 @@ namespace vulkan {
 				result._image_memory,
 				0);
 
+		Graphics::DEFAULT->set_debug_name(result._image_memory, debug_name + " backed memory");
+
 		/* Image View */
 		auto image_view_info = VkImageViewCreateInfo{};
 		image_view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -140,6 +145,9 @@ namespace vulkan {
 				&image_view_info,
 				nullptr,
 				&result._image_view);
+
+		Graphics::DEFAULT->set_debug_name(result._image_view, debug_name);
+
 		if (res != VK_SUCCESS) {
 			return Error(ErrorType::VULKAN, "Could not create image view.", VkError(res));
 		}
