@@ -99,7 +99,7 @@ namespace vulkan {
 
 		for (auto i = 0; i < Window::IMAGE_COUNT; i++) {
 			result->_mapped_uniforms.push_back(MappedComputeUniform());
-			if (auto err = MappedComputeUniform::create("Ray pass uniform").move_or(result->_mapped_uniforms.back())) {
+			if (auto err = MappedComputeUniform::create(std::format("Ray pass uniform #{}", i)).move_or(result->_mapped_uniforms.back())) {
 				return Error(ErrorType::VULKAN, "Could not create mapped uniform", {err.value()});
 			}
 		}
@@ -284,16 +284,17 @@ namespace vulkan {
 			vkCmdClearColorImage(command_buffer, _accumulator_image.image(), VK_IMAGE_LAYOUT_GENERAL, &clear_color, 1, &range);
 		}
 		vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE, _pipeline.pipeline());
-		auto descriptor_set = _descriptor_set.descriptor_set(0);
+		auto descriptor_set = _descriptor_set.descriptor_set(frame_index);
 		vkCmdBindDescriptorSets(
-				command_buffer,
-				VK_PIPELINE_BIND_POINT_COMPUTE,
-				_pipeline.pipeline_layout(),
-				0,
-				1,
-				&descriptor_set,
-				0,
-				nullptr);
+			command_buffer,
+			VK_PIPELINE_BIND_POINT_COMPUTE,
+			_pipeline.pipeline_layout(),
+			0,
+			1,
+			&descriptor_set,
+			0,
+			nullptr
+		);
 		vkCmdDispatch(command_buffer, count, 1, 1);
 	}
 
@@ -423,6 +424,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				Window::IMAGE_COUNT,
 				_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Ray pass"

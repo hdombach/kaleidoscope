@@ -225,6 +225,9 @@ namespace vulkan {
 		int i;
 		switch (_type) {
 			case Type::UNIFORM:
+				if (_buffers.size() == 1) {
+					index = 0; // Only check limit for multi-frame buffers
+				}
 				if (index >= _buffers.size()) {
 					return Error(
 						ErrorType::SHADER_RESOURCE,
@@ -242,6 +245,10 @@ namespace vulkan {
 				descriptor_write.pBufferInfo = &_buffer_info;
 				break;
 			case Type::STORAGE_BUFFER:
+				if (_buffers.size() == 1) {
+					index = 0; // Only check limit for multi-frame buffers
+				}
+
 				if (index >= _buffers.size()) {
 					return Error(
 						ErrorType::SHADER_RESOURCE,

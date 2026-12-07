@@ -1069,6 +1069,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Shared instanced pass deferred"
@@ -1108,6 +1109,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_composite_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Instanced composite pass"
@@ -1127,6 +1129,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments[0],
+				1,
 				_overlay_pipeline.layouts()[0],
 				_descriptor_pool,
 				"Instanced overlay pass"
