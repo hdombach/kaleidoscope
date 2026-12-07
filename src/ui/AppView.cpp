@@ -433,7 +433,6 @@ namespace ui {
 			for (auto &r : shader_resources.get()) {
 				ImGui::TableNextRow();
 				ImGui::TableNextColumn();
-				log_debug() << "name for " << r << " is " << r->name() << std::endl;
 				ImGui::Text("%s:", r->name().data());
 				ImGui::TableNextColumn();
 				switch (r->type()) {

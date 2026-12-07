@@ -192,6 +192,7 @@ namespace vulkan {
 
 		if (auto err = DescriptorSets::create(
 				attachments,
+				1,
 				_instanced_pass->mesh_descriptor_set_layout(),
 				_instanced_pass->descriptor_pool(),
 				"Instanced per-material"

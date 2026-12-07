@@ -131,6 +131,7 @@ namespace vulkan {
 
 	util::Result<DescriptorSets, Error> DescriptorSets::create(
 		std::vector<DescAttachment> &attachments,
+		uint32_t count,
 		DescriptorSetLayout const &layout,
 		DescriptorPool const &pool,
 		std::string const &debug_name
@@ -142,16 +143,18 @@ namespace vulkan {
 			return Error(ErrorType::INVALID_ARG, "Descriptor pool must be initialized");
 		}
 
+		auto layouts = std::vector<VkDescriptorSetLayout>(count, layout.layout());
+
 		auto set = DescriptorSets();
 		set._descriptor_pool = &pool;
 
 		auto alloc_info = VkDescriptorSetAllocateInfo{};
 		alloc_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 		alloc_info.descriptorPool = pool.descriptor_pool();
-		alloc_info.descriptorSetCount = 1;
-		alloc_info.pSetLayouts = &layout.layout();
+		alloc_info.descriptorSetCount = count;
+		alloc_info.pSetLayouts = layouts.data();
 
-		set._descriptor_sets.resize(1);
+		set._descriptor_sets.resize(count);
 		auto res = vkAllocateDescriptorSets(
 			Graphics::DEFAULT->device(),
 			&alloc_info,
@@ -173,29 +176,31 @@ namespace vulkan {
 			}
 		}
 
-		auto writes = std::vector<VkWriteDescriptorSet>();
-		int i = 0;
-		for (auto &attachment : attachments) {
-			auto write = VkWriteDescriptorSet{};
-			if (auto err = attachment.descriptor_write().move_or(write)) {
-				return Error(
-					ErrorType::SHADER_RESOURCE,
-					util::f("Could not resolve descriptor write for binding ", i),
-					err.value()
-				);
+		for (auto i = 0; i < count; i++) {
+			auto writes = std::vector<VkWriteDescriptorSet>();
+			int binding = 0;
+			for (auto &attachment : attachments) {
+				auto write = VkWriteDescriptorSet{};
+				if (auto err = attachment.descriptor_write(i).move_or(write)) {
+					return Error(
+						ErrorType::SHADER_RESOURCE,
+						util::f("Could not resolve descriptor write for binding ", binding),
+						err.value()
+					);
+				}
+				write.dstBinding = binding;
+				write.dstSet = set._descriptor_sets[i];
+				writes.push_back(write);
+				binding++;
 			}
-			write.dstBinding = i;
-			write.dstSet = set._descriptor_sets[0];
-			writes.push_back(write);
-			i++;
+			vkUpdateDescriptorSets(
+				Graphics::DEFAULT->device(),
+				static_cast<uint32_t>(writes.size()),
+				writes.data(),
+				0,
+				nullptr
+			);
 		}
-		vkUpdateDescriptorSets(
-			Graphics::DEFAULT->device(),
-			static_cast<uint32_t>(writes.size()),
-			writes.data(),
-			0,
-			nullptr
-		);
 
 		return set;
 	}
