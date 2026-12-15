@@ -181,6 +181,7 @@ namespace vulkan {
 		types::Camera const &camera,
 		VkCommandBuffer command_buffer
 	) {
+		//TODO: support multiple frames
 		if (_size.width == 0 || _size.height == 0) return;
 
 		if (auto err = _regenerate().move_or()) {
@@ -230,6 +231,7 @@ namespace vulkan {
 				mesh.descriptor_set().descriptor_set()
 			};
 
+			//TODO: node might be modified mid render
 			vkCmdBindDescriptorSets(
 				command_buffer,
 				VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -301,10 +303,10 @@ namespace vulkan {
 		{
 			VkImageMemoryBarrier image_barrier{};
 			image_barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-			image_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;       // Compute wrote to image
-			image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;        // Graphics will read image
-			image_barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;              // Layout required for storage image writes
-			image_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL; // Layout optimal for texture sampling
+			image_barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+			image_barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+			image_barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+			image_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
 			image_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 			image_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 			image_barrier.image = _result_image.image();
@@ -316,8 +318,8 @@ namespace vulkan {
 
 			vkCmdPipelineBarrier(
 				command_buffer,
-				VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,   // Wait for compute dispatch to finish writing
-				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,  // Stall the fragment shader until layout changes & memory is ready
+				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+				VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
 				0,
 				0, nullptr,
 				0, nullptr,

@@ -250,6 +250,8 @@ ShaderResource::Ptr ShaderResource::create_texture(
 	}
 
 	void ShaderResources::add_resource(ShaderResource::Ptr &&resource) {
+		log_assert(resource.get(), "Valid resource must be passed");
+		log_assert(resource->alignment(), "Resource with nonzero alignment must be provided");
 		for (auto &r : _resources) {
 			if (r->name() == resource->name()) {
 				return;

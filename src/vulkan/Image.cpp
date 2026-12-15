@@ -146,11 +146,11 @@ namespace vulkan {
 				nullptr,
 				&result._image_view);
 
-		Graphics::DEFAULT->set_debug_name(result._image_view, debug_name);
-
 		if (res != VK_SUCCESS) {
 			return Error(ErrorType::VULKAN, "Could not create image view.", VkError(res));
 		}
+
+		Graphics::DEFAULT->set_debug_name(result._image_view, debug_name);
 
 		result._size = size;
 		result._format = format;

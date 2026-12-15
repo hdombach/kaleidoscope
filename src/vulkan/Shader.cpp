@@ -9,17 +9,33 @@
 #include "graphics.hpp"
 
 namespace vulkan {
-	Shader::Shader(const std::string &code, std::string const &debug_name):
-		Shader(reinterpret_cast<const uint32_t*>(code.data()), code.size(), debug_name)
-	{ }
+	util::Result<Shader, Error> Shader::create(
+		std::string const &code,
+		std::string const &debug_name
+	) {
+		return _create(
+			reinterpret_cast<uint32_t const *>(code.data()),
+			code.size(),
+			debug_name
+		);
+	}
 
-	Shader::Shader(const std::vector<uint32_t> &code, std::string const &debug_name):
-		Shader(code.data(), code.size() * sizeof(uint32_t), debug_name)
-	{}
+	util::Result<Shader, Error> Shader::create(
+		std::vector<uint32_t> const &code,
+		std::string const &debug_name
+	) {
+		return _create(
+			code.data(),
+			code.size() * sizeof(uint32_t),
+			debug_name
+		);
+	}
 
-	Shader Shader::from_env_file(std::string const &file_name) {
-		auto debug_name = std::filesystem::path(file_name).filename();
-		return Shader(util::readEnvFile(file_name), debug_name);
+	util::Result<Shader, Error> Shader::from_env_file(
+		std::string const &filename
+	) {
+		auto debug_name = std::filesystem::path(filename).filename();
+		return create(util::readEnvFile(filename), debug_name);
 	}
 
 	util::Result<Shader, Error> Shader::from_source_code(
@@ -51,7 +67,7 @@ namespace vulkan {
 		}
 
 		auto srv_code = std::vector<uint32_t>{module.begin(), module.end()};
-		return Shader(srv_code, debug_name);
+		return create(srv_code, debug_name);
 	}
 
 	Shader::Shader(Shader &&other) {
@@ -91,22 +107,32 @@ namespace vulkan {
 		return _shader_module;
 	}
 
-	Shader::Shader(
-		const uint32_t *code,
-		size_t code_s,
+	util::Result<Shader, Error> Shader::_create(
+		uint32_t const *code,
+		size_t code_b,
 		std::string const &debug_name
 	) {
+		auto s = Shader();
 		auto createInfo = VkShaderModuleCreateInfo{};
 		createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		createInfo.codeSize = code_s;
+		createInfo.codeSize = code_b;
 		createInfo.pCode = code;
 
-		util::require(vkCreateShaderModule(
-					Graphics::DEFAULT->device(),
-					&createInfo,
-					nullptr,
-					&_shader_module));
+		if (auto err = vkCreateShaderModule(
+				Graphics::DEFAULT->device(),
+				&createInfo,
+				nullptr,
+				&s._shader_module
+		)) {
+			return Error(
+				ErrorType::MISC,
+				std::format("Could not create shader {}", debug_name),
+				VkError(err)
+			);
+		}
 
-		Graphics::DEFAULT->set_debug_name(_shader_module, debug_name);
+		Graphics::DEFAULT->set_debug_name(s._shader_module, debug_name);
+
+		return {std::move(s)};
 	}
 }

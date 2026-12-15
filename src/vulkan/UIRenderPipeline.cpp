@@ -21,9 +21,9 @@
 namespace vulkan {
 	UIRenderPipeline::UIRenderPipeline(Window &window) {
 		_clear_value.color.float32[0] = 0.1;
-		_clear_value.color.float32[0] = 0.1;
-		_clear_value.color.float32[0] = 0.1;
-		_clear_value.color.float32[0] = 1.0;
+		_clear_value.color.float32[1] = 0.1;
+		_clear_value.color.float32[2] = 0.1;
+		_clear_value.color.float32[3] = 1.0;
 
 		_create_descriptor_pool();
 		if (auto err = _create_render_pass(window).move_or(_render_pass)) {

@@ -17,9 +17,18 @@ namespace vulkan {
 			};
 
 			Shader() = default;
-			Shader(const std::string& code, std::string const &debug_name);
-			Shader(const std::vector<uint32_t> &code, std::string const &debug_name);
-			static Shader from_env_file(std::string const &file_name);
+			static util::Result<Shader, Error> create(
+				std::string const &code,
+				std::string const &debug_name
+			);
+			static util::Result<Shader, Error> create(
+				std::vector<uint32_t> const &code,
+				std::string const &debug_name
+			);
+			static util::Result<Shader, Error> from_env_file(
+				std::string const &filename
+			);
+
 			static util::Result<Shader, Error> from_source_code(
 				std::string const &code,
 				Type type,
@@ -40,6 +49,11 @@ namespace vulkan {
 			VkShaderModule shader_module() const;
 		private:
 			Shader(const uint32_t *code, size_t code_s, std::string const &debug_name);
+			static util::Result<Shader, Error> _create(
+				uint32_t const *code,
+				size_t code_b,
+				std::string const &debug_name
+			);
 
 		private:
 			VkShaderModule _shader_module = nullptr;

@@ -23,9 +23,13 @@ float comb_ratio_value = 0.0f;
 App::Ptr App::create(std::string const &name) {
 	uint32_t r;
 	auto result = new App();
-	vulkan::Graphics::init_default("Kaleidoscope");
+	if (auto err = vulkan::Graphics::init_default("Kaleidoscope").move_or()) {
+		log_error(*err);
+		return nullptr;
+	}
 	if (auto err = vulkan::Window::create().move_or(result->_window)) {
 		log_error(*err);
+		return nullptr;
 	}
 	result->_ui_render_pipeline = std::make_unique<vulkan::UIRenderPipeline>(*result->_window);
 	result->_resource_manager = std::make_unique<types::ResourceManager>();

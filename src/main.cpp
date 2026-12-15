@@ -34,6 +34,10 @@ int main(int argc, char **argv) {
 		util::Env::setup(argc, argv);
 		auto app = App::create("Kaleidoscope");
 
+		if (app == nullptr) {
+			return EXIT_FAILURE;
+		}
+
 		app->main_loop();
 	} catch (const std::exception& e) {
 		std::cerr << e.what() << std::endl;
