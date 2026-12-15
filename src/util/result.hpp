@@ -7,6 +7,7 @@
 #include <variant>
 #include <type_traits>
 #include <vulkan/vulkan_core.h>
+#include <cstdlib>
 
 namespace util {
 	/*
@@ -123,9 +124,9 @@ namespace util {
 				void value() const {
 					if (std::holds_alternative<Error>) {
 						if constexpr (std::is_base_of_v<BaseError, Error>) {
-							log_error(std::get<Error>(*this)) << std::endl;
+							log_error(parent_t::value()) << std::endl;
 						} else {
-							log_error() << std::get<Error>(*this) << std::endl;
+							log_error() << parent_t::value() << std::endl;
 						}
 						std::exit(EXIT_FAILURE);
 					}

@@ -30,10 +30,15 @@ namespace vulkan {
 
 	Graphics *Graphics::DEFAULT = nullptr;
 
-	void Graphics::init_default(const char *name) {
+	util::Result<void, Error> Graphics::init_default(const char *name) {
 		DEFAULT = new Graphics();
-		DEFAULT->_init_window();
-		DEFAULT->_init_vulkan();
+		if (auto err = DEFAULT->_init_window().move_or()) {
+			return Error(ErrorType::MISC, "Could not initialize window", err.value());
+		}
+		if (auto err = DEFAULT->_init_vulkan().move_or()) {
+			return Error(ErrorType::MISC, "Could not initialize vulkan", *err);
+		}
+		return {};
 	}
 
 	void Graphics::delete_default() {
@@ -207,8 +212,10 @@ namespace vulkan {
 		_set_debug_name(VK_OBJECT_TYPE_SHADER_MODULE, shader_module, "VkShaderModule: " + name);
 	}
 
-	void Graphics::_init_window() {
-		glfwInit();
+	util::Result<void, Error> Graphics::_init_window() {
+		if (!glfwInit()) {
+			return Error(ErrorType::MISC, "Could not initialize glfw");
+		}
 
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 		glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
@@ -216,11 +223,13 @@ namespace vulkan {
 		_window = glfwCreateWindow(WIDTH, HEIGHT, "Kaleidoscope", nullptr, nullptr);
 		glfwSetWindowUserPointer(_window, this);
 		glfwSetFramebufferSizeCallback(_window, _framebuffer_resize_callback);
+
+		return {};
 	}
 
-	void Graphics::_init_vulkan() {
+	util::Result<void, Error> Graphics::_init_vulkan() {
 		if (auto err = _create_instance().move_or()) {
-			log_fatal_error(err.value());
+			return Error(ErrorType::MISC, "Could not create instance", *err);
 		}
 		log_assert(_instance, "Instance must be initialized");
 		_set_obj_name = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
@@ -228,21 +237,22 @@ namespace vulkan {
 		);
 		log_assert(_set_obj_name, "Could not setup set_obj_name");
 		if (auto err = _setup_debug_messenger().move_or()) {
-			log_fatal_error(err.value());
+			return Error(ErrorType::MISC, "Could not setup debug messenger", *err);
 		}
 		_create_surface();
 		if (auto d = _pick_physical_device()) {
 			_physical_device = d.value();
 		} else {
-			log_error() << "Could not pick physical device" << std::endl;
+			return Error(ErrorType::MISC, "Could not pick physical device");
 		}
 		if (auto err = _create_logical_device().move_or()) {
-			log_fatal_error(err.value());
+			return Error(ErrorType::MISC, "Could not create logical device", *err);
 		}
 		_create_command_pool();
 		_main_sampler = std::move(Sampler::create_linear().value());
 		_near_sampler = std::move(Sampler::create_nearest().value());
 		_create_descriptor_pool();
+		return {};
 	}
 
 	util::Result<void, Error> Graphics::_create_instance() {
@@ -451,6 +461,10 @@ namespace vulkan {
 			vkGetPhysicalDeviceFeatures(device, &supported_features);
 
 			if (!supported_features.samplerAnisotropy) continue;
+
+			auto queue_index = _get_queue_index(device);
+			if (!queue_index.has_value()) continue;
+
 			return device;
 		}
 
@@ -540,7 +554,7 @@ namespace vulkan {
 
 		int i = 0;
 		for (const auto &property : properties) {
-			VkBool32 queue_support = property.queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT);	
+			VkBool32 queue_support = (property.queueFlags & VK_QUEUE_COMPUTE_BIT) && (property.queueFlags & VK_QUEUE_GRAPHICS_BIT);
 			VkBool32 present_support = false;
 			vkGetPhysicalDeviceSurfaceSupportKHR(device, i, _surface, &present_support);
 

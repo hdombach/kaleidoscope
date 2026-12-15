@@ -19,7 +19,7 @@ namespace vulkan {
 			struct SwapchainSupportDetails;
 
 			static Graphics *DEFAULT;
-			static void init_default(const char *name);
+			static util::Result<void, Error> init_default(const char *name);
 			static void delete_default();
 
 			Graphics(Graphics const &other) = delete;
@@ -106,8 +106,8 @@ namespace vulkan {
 
 		private:
 			Graphics() = default;
-			void _init_window();
-			void _init_vulkan();
+			util::Result<void, Error> _init_window();
+			util::Result<void, Error> _init_vulkan();
 			util::Result<void, Error> _create_instance();
 			util::Result<void, Error> _setup_debug_messenger();
 			std::optional<VkPhysicalDevice> _pick_physical_device();
