@@ -10,6 +10,8 @@
 
 namespace vulkan {
 	Window::Window(Window &&other) {
+		this->~Window();
+
 		_width = other._width;
 		_height = other._height;
 		_frame_index = other._frame_index;
@@ -96,11 +98,11 @@ namespace vulkan {
 			if (_width > 0 && _height > 0) {
 				ImGui_ImplVulkan_SetMinImageCount(IMAGE_COUNT);
 				if (auto err = _recreate_window().move_or()) {
-					log_error(*err);
+					return Error(ErrorType::MISC, "Could not rebuild window", *err);
 				}
 				_swapchain_rebuild = false;
 			} else {
-				return Error(ErrorType::MISC, "Window is not visible");
+				return Error(ErrorType::BEGIN_FAILED, "Window is not visible");
 			}
 		}
 
@@ -108,6 +110,11 @@ namespace vulkan {
 		if (err == VK_ERROR_OUT_OF_DATE_KHR || err ==  VK_SUBOPTIMAL_KHR) {
 			_swapchain_rebuild = true;
 			return Error(ErrorType::BEGIN_FAILED, "Could not acquire frame");
+		}
+
+		if (err != VK_SUCCESS) {
+			log_error(VkError(err));
+			return Error(ErrorType::BEGIN_FAILED, "Could not acquire frame", VkError(err));
 		}
 
 		if (auto err = frame().fence.wait()) {
@@ -154,6 +161,7 @@ namespace vulkan {
 				&submit_info,
 				*frame.fence
 		)) {
+			//TODO: recover fence on or something on failure
 			log_error(VkError(err));
 		}
 
@@ -310,6 +318,7 @@ namespace vulkan {
 				return Error(ErrorType::VULKAN, "Could not query swapchain image count", VkError(err));
 			}
 			if (image_count != IMAGE_COUNT) {
+				//TODO: driver might return different count
 				return Error(
 					ErrorType::VULKAN,
 					std::format("Image count does not match expected count ({} != {})", image_count, IMAGE_COUNT)

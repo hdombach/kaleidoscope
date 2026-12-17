@@ -12,31 +12,58 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_vulkan.h"
 #include "util/Env.hpp"
+#include "util/Util.hpp"
 #include "util/log.hpp"
-#include "graphics.hpp"
 #include "util/file.hpp"
+#include "graphics.hpp"
 
 //https://github.com/ocornut/imgui/blob/master/examples/example_glfw_vulkan/main.cpp
 
 namespace vulkan {
-	UIRenderPipeline::UIRenderPipeline(Window &window) {
-		_clear_value.color.float32[0] = 0.1;
-		_clear_value.color.float32[1] = 0.1;
-		_clear_value.color.float32[2] = 0.1;
-		_clear_value.color.float32[3] = 1.0;
+	util::Result<UIRenderPipeline::Ptr, Error> UIRenderPipeline::create(Window &window) {
+		auto result = std::make_unique<UIRenderPipeline>();
+		result->_clear_value.color.float32[0] = 0.1;
+		result->_clear_value.color.float32[1] = 0.1;
+		result->_clear_value.color.float32[2] = 0.1;
+		result->_clear_value.color.float32[3] = 1.0;
 
-		_create_descriptor_pool();
-		if (auto err = _create_render_pass(window).move_or(_render_pass)) {
-			log_error(*err);
+		result->_create_descriptor_pool();
+		if (auto err = result->_create_render_pass(window).move_or(result->_render_pass)) {
+			return Error(ErrorType::MISC, "Could not create ui render pipeline", *err);
 		}
-		_init_im_gui();
+		result->_init_im_gui();
+
+		return result;
+	}
+
+	UIRenderPipeline::UIRenderPipeline(UIRenderPipeline &&other) {
+		this->~UIRenderPipeline();
+
+		_descriptor_pool = util::move_ptr(other._descriptor_pool);
+		_io = util::move_ptr(other._io);
+		_clear_value = std::move(other._clear_value);
+		_render_pass = util::move_ptr(other._render_pass);
+	}
+
+	UIRenderPipeline& UIRenderPipeline::operator=(UIRenderPipeline &&other) {
+		this->~UIRenderPipeline();
+
+		_descriptor_pool = util::move_ptr(other._descriptor_pool);
+		_io = util::move_ptr(other._io);
+		_clear_value = std::move(other._clear_value);
+		_render_pass = util::move_ptr(other._render_pass);
+
+		return *this;
 	}
 
 	UIRenderPipeline::~UIRenderPipeline() {
-		util::require(vkDeviceWaitIdle(Graphics::DEFAULT->device()));
-		ImGui_ImplVulkan_Shutdown();
-		ImGui_ImplGlfw_Shutdown();
-    ImGui::DestroyContext();
+		if (_ctx) {
+			util::require(vkDeviceWaitIdle(Graphics::DEFAULT->device()));
+			ImGui_ImplVulkan_Shutdown();
+			ImGui_ImplGlfw_Shutdown();
+			ImGui::DestroyContext(_ctx);
+			_ctx = nullptr;
+		}
 
 		if (_descriptor_pool) {
 			vkDestroyDescriptorPool(Graphics::DEFAULT->device(), _descriptor_pool, nullptr);
@@ -103,7 +130,7 @@ namespace vulkan {
 		glfwGetFramebufferSize(Graphics::DEFAULT->window(), &w, &h);
 
 		IMGUI_CHECKVERSION();
-		ImGui::CreateContext();
+		_ctx = ImGui::CreateContext();
 
 		_io = &ImGui::GetIO();
 		_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -138,8 +165,8 @@ namespace vulkan {
 		init_info.Queue = Graphics::DEFAULT->queue();
 		init_info.DescriptorPool = _descriptor_pool;
 		init_info.Subpass = 0;
-		init_info.MinImageCount = FRAMES_IN_FLIGHT;
-		init_info.ImageCount = FRAMES_IN_FLIGHT;
+		init_info.MinImageCount = Window::IMAGE_COUNT;
+		init_info.ImageCount = Window::IMAGE_COUNT;
 		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
 		init_info.RenderPass = _render_pass;
 
