@@ -15,6 +15,8 @@ const char *vulkan::Error::type_str(vulkan::ErrorType t) {
 			return "VulkanError.EMPTY_BUFFER";
 		case vulkan::ErrorType::SHADER_RESOURCE:
 			return "VulkanError.SHADER_RESOURCE";
+		case vulkan::ErrorType::BEGIN_FAILED:
+			return "VulkanError.BEGIN_FAILED";
 	}
 }
 

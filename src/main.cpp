@@ -6,6 +6,7 @@
 #include "App.hpp"
 #include "util/Env.hpp"
 #include "util/ThreadPool.hpp"
+#include "util/log.hpp"
 
 int parse_args(int argc, char **argv) {
 	if (argc <= 0) {
@@ -32,6 +33,10 @@ int main(int argc, char **argv) {
 	try {
 		util::Env::setup(argc, argv);
 		auto app = App::create("Kaleidoscope");
+
+		if (app == nullptr) {
+			return EXIT_FAILURE;
+		}
 
 		app->main_loop();
 	} catch (const std::exception& e) {

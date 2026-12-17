@@ -112,11 +112,11 @@ namespace vulkan {
 		_is_preview = is_preview;
 	}
 
-	VkSemaphore Scene::render_preview(VkSemaphore semaphore) {
-		return _instanced_pass->render(semaphore, camera());
+	void Scene::render_preview(VkCommandBuffer command_buffer) {
+		_instanced_pass->render(camera(), command_buffer);
 	}
 
-	VkSemaphore Scene::render_raytrace(VkSemaphore semaphore) {
+	void Scene::render_raytrace(VkCommandBuffer command_buffer, uint32_t frame_index) {
 		auto uniform_buffer = ComputeUniform{};
 		uniform_buffer.camera_rotation = camera().rotation_matrix();
 		uniform_buffer.camera_translation = camera().get_matrix() * glm::vec4(0, 0, 0, 1.0);
@@ -125,7 +125,7 @@ namespace vulkan {
 		uniform_buffer.de_iterations = camera().de_iterations();
 		uniform_buffer.de_small_step = std::pow(10.0f, -camera().de_small_step());
 
-		return _raytrace_render_pass->submit(*_nodes.raw()[0], _render_rate, uniform_buffer, semaphore);
+		_raytrace_render_pass->submit(_render_rate, uniform_buffer, command_buffer, frame_index);
 	}
 
 	void Scene::update() {

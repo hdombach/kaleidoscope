@@ -6,35 +6,47 @@
 #include <vulkan/vulkan.h>
 
 #include "Semaphore.hpp"
+#include "Window.hpp"
 #include "imgui_impl_vulkan.h"
 #include "vulkan/vulkan_core.h"
+#include "util/result.hpp"
 
 namespace vulkan {
 	class Graphics;
 
 	class UIRenderPipeline {
 		public:
-			UIRenderPipeline();
+			using Ptr = std::unique_ptr<UIRenderPipeline>;
+		public:
+			UIRenderPipeline() = default;
+			static util::Result<UIRenderPipeline::Ptr, Error> create(Window &window);
+
+			UIRenderPipeline(UIRenderPipeline const &other) = delete;
+			UIRenderPipeline(UIRenderPipeline &&other);
+
+			UIRenderPipeline &operator=(UIRenderPipeline const &other) = delete;
+			UIRenderPipeline &operator=(UIRenderPipeline &&other);
+
 			~UIRenderPipeline();
 
-			VkSemaphore submit(
-					std::function<void()> ui_callback,
-					VkSemaphore semaphore);
+			void submit(
+				std::function<void()> ui_callback,
+				Window &window
+			);
 
 		private:
 			void _create_descriptor_pool();
 			void _init_im_gui();
-			void _setup_vulkan_window(int width, int height);
 
-			VkSemaphore _render_frame(ImDrawData *draw_data, VkSemaphore semaphore);
-			void _present_frame();
+			void _render_frame(ImDrawData *draw_data, Window &window);
+
+			util::Result<VkRenderPass, Error> _create_render_pass(Window &window);
 
 		private:
-			VkDescriptorPool _descriptor_pool;
-			ImGui_ImplVulkanH_Window _window_data;
-			ImGuiIO *_io;
-			bool _swapchain_rebuild;
-			constexpr static const ImVec4 _clear_color = ImVec4(0.1f, 0.1f, 0.1f, 1.0f);
-			Semaphore _semaphore;
+			ImGuiContext *_ctx = nullptr;
+			VkDescriptorPool _descriptor_pool = nullptr;
+			ImGuiIO *_io = nullptr;
+			VkClearValue _clear_value;
+			VkRenderPass _render_pass = nullptr;
 	};
 }

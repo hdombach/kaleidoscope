@@ -18,6 +18,7 @@ vulkan_sources = [
 	'FrameAttachment.cpp',
 	'RenderPass.cpp',
 	'Pipeline.cpp',
+	'Window.cpp',
 
 	'prev_pass/InstancedPass.cpp',
 	'prev_pass/InstancedPassMesh.cpp',
@@ -34,6 +35,7 @@ vulkan_sources = [
 
 vulkan_deps = [
 	vulkan,
+	vulkan_headers,
 	stb,
 	glm,
 	glfw3,
@@ -45,7 +47,7 @@ vulkan_deps = [
 vulkan_wrap = static_library(
 	'vulkan_wrap',
 	vulkan_sources,
-  include_directories: [src_include],
+	include_directories: [src_include, root_include],
 	dependencies: vulkan_deps,
-  link_with: util
+	link_with: util
 )

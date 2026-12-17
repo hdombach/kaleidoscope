@@ -60,8 +60,7 @@ namespace vulkan {
 			return *this;
 		}
 
-		_buffer = buffer;
-		_buffer_size = buffer_size;
+		_buffers.push_back({buffer, buffer_size});
 
 		return *this;
 	}
@@ -79,8 +78,7 @@ namespace vulkan {
 			);
 			return *this;
 		}
-		_buffer = buffer;
-		_buffer_size = range;
+		_buffers.push_back({buffer, range});
 
 		return *this;
 	}
@@ -217,7 +215,7 @@ namespace vulkan {
 		return binding;
 	}
 
-	util::Result<VkWriteDescriptorSet, Error> DescAttachment::descriptor_write() {
+	util::Result<VkWriteDescriptorSet, Error> DescAttachment::descriptor_write(size_t index) {
 		if (_error) return _error.value();
 
 		auto descriptor_write = VkWriteDescriptorSet{};
@@ -227,16 +225,19 @@ namespace vulkan {
 		int i;
 		switch (_type) {
 			case Type::UNIFORM:
-				if (_buffer == nullptr) {
+				if (_buffers.size() == 1) {
+					index = 0; // Only check limit for multi-frame buffers
+				}
+				if (index >= _buffers.size()) {
 					return Error(
 						ErrorType::SHADER_RESOURCE,
-						"Must attach a buffer before resolving the descriptor_write"
+						"Must attach enough buffers before resolving the descriptor_write"
 					);
 				}
 
-				_buffer_info.buffer = _buffer;
+				_buffer_info.buffer = std::get<0>(_buffers[index]);
 				_buffer_info.offset = 0;
-				_buffer_info.range = _buffer_size;
+				_buffer_info.range = std::get<1>(_buffers[index]);
 
 				descriptor_write.dstBinding = DESCRIPTOR_BINDING_UNUSED;
 				descriptor_write.dstArrayElement = 0;
@@ -244,16 +245,20 @@ namespace vulkan {
 				descriptor_write.pBufferInfo = &_buffer_info;
 				break;
 			case Type::STORAGE_BUFFER:
-				if (_buffer == nullptr) {
+				if (_buffers.size() == 1) {
+					index = 0; // Only check limit for multi-frame buffers
+				}
+
+				if (index >= _buffers.size()) {
 					return Error(
 						ErrorType::SHADER_RESOURCE,
-						"Must attach a buffer before resolving the descriptor_write"
+						"Must attach enough buffers before resolving the descriptor_write"
 					);
 				}
 
-				_buffer_info.buffer = _buffer;
+				_buffer_info.buffer = std::get<0>(_buffers[index]);
 				_buffer_info.offset = 0;
-				_buffer_info.range = _buffer_size;
+				_buffer_info.range = std::get<1>(_buffers[index]);
 
 				descriptor_write.dstBinding = DESCRIPTOR_BINDING_UNUSED;
 				descriptor_write.dstArrayElement = 0;
@@ -344,17 +349,9 @@ namespace vulkan {
 					return os << "Image target: " << _image_views[0];
 				}
 			case Type::UNIFORM:
-				if (_buffer) {
-					return os << "Uniform: " << _buffer << " x " << _buffer_size;
-				} else {
-					return os << "Uniform: template";
-				}
+				return os << "Uniform x " << _buffers.size();
 			case Type::STORAGE_BUFFER:
-				if (_buffer) {
-					return os << "Storage buffer: " << _buffer << " x " << _buffer_size;
-				} else {
-					return os << "Storage buffer: template";
-				}
+				return os << "Storage buffer x " << _buffers.size();
 		}
 	}
 
