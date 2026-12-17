@@ -16,7 +16,17 @@ namespace vulkan {
 
 	class UIRenderPipeline {
 		public:
-			UIRenderPipeline(Window &window);
+			using Ptr = std::unique_ptr<UIRenderPipeline>;
+		public:
+			UIRenderPipeline() = default;
+			static util::Result<UIRenderPipeline::Ptr, Error> create(Window &window);
+
+			UIRenderPipeline(UIRenderPipeline const &other) = delete;
+			UIRenderPipeline(UIRenderPipeline &&other);
+
+			UIRenderPipeline &operator=(UIRenderPipeline const &other) = delete;
+			UIRenderPipeline &operator=(UIRenderPipeline &&other);
+
 			~UIRenderPipeline();
 
 			void submit(
@@ -33,9 +43,10 @@ namespace vulkan {
 			util::Result<VkRenderPass, Error> _create_render_pass(Window &window);
 
 		private:
-			VkDescriptorPool _descriptor_pool;
-			ImGuiIO *_io;
+			ImGuiContext *_ctx = nullptr;
+			VkDescriptorPool _descriptor_pool = nullptr;
+			ImGuiIO *_io = nullptr;
 			VkClearValue _clear_value;
-			VkRenderPass _render_pass;
+			VkRenderPass _render_pass = nullptr;
 	};
 }

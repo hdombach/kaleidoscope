@@ -120,11 +120,11 @@ namespace vulkan {
 			&render_pass._render_pass
 		);
 
-		Graphics::DEFAULT->set_debug_name(render_pass._render_pass, debug_name);
-
 		if (res != VK_SUCCESS) {
 			return Error(ErrorType::VULKAN, "Could not create render pass", VkError(res));
 		}
+
+		Graphics::DEFAULT->set_debug_name(render_pass._render_pass, debug_name);
 
 		if (auto err = render_pass._create_framebuffer().move_or()) {
 			return Error(ErrorType::MISC, "Could not create framebuffer", err.value());

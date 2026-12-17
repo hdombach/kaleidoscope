@@ -31,7 +31,10 @@ App::Ptr App::create(std::string const &name) {
 		log_error(*err);
 		return nullptr;
 	}
-	result->_ui_render_pipeline = std::make_unique<vulkan::UIRenderPipeline>(*result->_window);
+	if (auto err = vulkan::UIRenderPipeline::create(*result->_window).move_or(result->_ui_render_pipeline)) {
+		log_error(*err);
+		return nullptr;
+	}
 	result->_resource_manager = std::make_unique<types::ResourceManager>();
 
 	if (auto err = result->_resource_manager->add_texture_from_file("assets/viking_room.png").move_or(r)) {
