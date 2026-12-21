@@ -27,6 +27,8 @@ namespace vulkan {
 			UIRenderPipeline &operator=(UIRenderPipeline const &other) = delete;
 			UIRenderPipeline &operator=(UIRenderPipeline &&other);
 
+			void destroy();
+
 			~UIRenderPipeline();
 
 			void submit(

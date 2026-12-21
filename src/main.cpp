@@ -25,6 +25,7 @@ int parse_args(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
+	//TODO: sig handler shutdown for thread pool
 	int i = 1;
 	while (i < argc) {
 		i += parse_args(argc - i, argv + i);

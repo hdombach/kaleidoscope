@@ -37,8 +37,9 @@ namespace vulkan {
 	}
 
 	UIRenderPipeline::UIRenderPipeline(UIRenderPipeline &&other) {
-		this->~UIRenderPipeline();
+		destroy();
 
+		_ctx = util::move_ptr(other._ctx);
 		_descriptor_pool = util::move_ptr(other._descriptor_pool);
 		_io = util::move_ptr(other._io);
 		_clear_value = std::move(other._clear_value);
@@ -46,8 +47,9 @@ namespace vulkan {
 	}
 
 	UIRenderPipeline& UIRenderPipeline::operator=(UIRenderPipeline &&other) {
-		this->~UIRenderPipeline();
+		destroy();
 
+		_ctx = util::move_ptr(other._ctx);
 		_descriptor_pool = util::move_ptr(other._descriptor_pool);
 		_io = util::move_ptr(other._io);
 		_clear_value = std::move(other._clear_value);
@@ -56,7 +58,7 @@ namespace vulkan {
 		return *this;
 	}
 
-	UIRenderPipeline::~UIRenderPipeline() {
+	void UIRenderPipeline::destroy() {
 		if (_ctx) {
 			util::require(vkDeviceWaitIdle(Graphics::DEFAULT->device()));
 			ImGui_ImplVulkan_Shutdown();
@@ -74,6 +76,10 @@ namespace vulkan {
 			vkDestroyRenderPass(Graphics::DEFAULT->device(), _render_pass, nullptr);
 			_render_pass = nullptr;
 		}
+	}
+
+	UIRenderPipeline::~UIRenderPipeline() {
+		destroy();
 	}
 
 	void UIRenderPipeline::submit(
