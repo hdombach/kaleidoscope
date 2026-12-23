@@ -169,7 +169,7 @@ namespace vulkan {
 			);
 		}
 
-		for (int i = 0; i < _frame_attachments.size(); i++) {
+		for (size_t i = 0; i < _frame_attachments.size(); i++) {
 			if (_frame_attachments[i].depth() != attachments[i].depth()) {
 				return Error(
 					ErrorType::INVALID_ARG,

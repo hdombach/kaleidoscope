@@ -19,6 +19,7 @@ namespace vulkan {
 			case Type::IMAGE_TARGET:
 				return "image target";
 		}
+		return "UNKNOWN";
 	}
 
 	DescAttachment DescAttachment::create_uniform(VkShaderStageFlags shader_stage) {
@@ -353,6 +354,7 @@ namespace vulkan {
 			case Type::STORAGE_BUFFER:
 				return os << "Storage buffer x " << _buffers.size();
 		}
+		return os << "UNKNOWN";
 	}
 
 	DescAttachment::DescAttachment(Type type, VkShaderStageFlags shader_stage):

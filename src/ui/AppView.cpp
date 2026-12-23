@@ -385,7 +385,7 @@ namespace ui {
 		for (auto &texture : resources.textures()) {
 			if (ImGui::Selectable(texture->name().data(), state.selected_item == texture->id())) {
 				if (state.selected_item == texture->id()) {
-					state.selected_item = 0;
+					state.selected_item = State::SELECTED_NONE;
 				} else {
 					state.selected_item = texture->id();
 					state.selected_name = texture->name();
@@ -530,7 +530,7 @@ namespace ui {
 			if (!mesh) continue;
 			if (ImGui::Selectable(mesh->name().data(), state.selected_item == mesh->id())) {
 				if (state.selected_item == mesh->id()) {
-					state.selected_item = 0;
+					state.selected_item = State::SELECTED_NONE;
 				} else {
 					state.selected_item = mesh->id();
 					state.selected_name = mesh->name();
@@ -583,7 +583,7 @@ namespace ui {
 			if (!material) continue;
 			if (ImGui::Selectable(material->name().data(), state.selected_item == material->id())) {
 				if (state.selected_item == material->id()) {
-					state.selected_item = 0;
+					state.selected_item = State::SELECTED_NONE;
 				} else {
 					state.selected_item = material->id();
 					state.selected_name = material->name();

@@ -126,25 +126,25 @@ namespace cg {
 		using T = TemplTokenType;
 
 		c.prim("decimal")
-			= T::IntConst + T::Period + T::IntConst
+			= (T::IntConst + T::Period + T::IntConst)
 			| T::IntConst
-			| T::Period + T::IntConst
-			| T::IntConst + T::Period;
+			| (T::Period + T::IntConst)
+			| (T::IntConst + T::Period);
 		c.prim("exp_sing") = c["decimal"];
 		c.prim("exp_inc_dec")
-			= T::Plus + c["exp_inc_dec"]
-			| T::Minus + c["exp_inc_dec"]
-			| T::Excl + c["exp_inc_dec"]
+			= (T::Plus + c["exp_inc_dec"])
+			| (T::Minus + c["exp_inc_dec"])
+			| (T::Excl + c["exp_inc_dec"])
 			| c["exp_sing"];
 		c.prim("exp_mult_div")
-			= c["exp_inc_dec"] + T::Mult + c["exp_mult_div"]
-			| c["exp_inc_dec"] + T::Div + c["exp_mult_div"]
-			| c["exp_inc_dec"] + T::Perc + c["exp_mult_div"]
-			| c["exp_inc_dec"];
+			= (c["exp_inc_dec"] + T::Mult + c["exp_mult_div"])
+			| (c["exp_inc_dec"] + T::Div + c["exp_mult_div"])
+			| (c["exp_inc_dec"] + T::Perc + c["exp_mult_div"])
+			| (c["exp_inc_dec"]);
 		c.prim("exp_add_sub")
-			= c["exp_mult_div"] + T::Plus + c["exp_add_sub"]
-			| c["exp_mult_div"] + T::Minus + c["exp_add_sub"]
-			| c["exp_mult_div"];
+			= (c["exp_mult_div"] + T::Plus + c["exp_add_sub"])
+			| (c["exp_mult_div"] + T::Minus + c["exp_add_sub"])
+			| (c["exp_mult_div"]);
 		c.prim("exp") = c["exp_add_sub"];
 
 		c.prim("e") = T::ExpB + c["exp"] + T::ExpE;

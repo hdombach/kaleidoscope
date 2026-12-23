@@ -18,6 +18,7 @@ const char *vulkan::Error::type_str(vulkan::ErrorType t) {
 		case vulkan::ErrorType::BEGIN_FAILED:
 			return "VulkanError.BEGIN_FAILED";
 	}
+	return "VulkanError.UNKNOWN";
 }
 
 std::ostream &operator<<(std::ostream &os, vulkan::ErrorType t) {

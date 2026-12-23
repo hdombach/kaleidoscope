@@ -25,7 +25,7 @@ namespace util {
 			} else {
 				os << palet[1];
 			}
-			for (int i = 0; i < widths[x]; i++) os << palet[3];
+			for (size_t i = 0; i < widths[x]; i++) os << palet[3];
 		}
 		os << palet[2] << std::endl;
 	}
@@ -79,9 +79,9 @@ namespace util {
 			} else {
 				_print_row(os, widths, {"├", "┼", "┤", "─"});
 			}
-			for (int y2 = 0; y2 < heights[y]; y2++) {
+			for (size_t y2 = 0; y2 < heights[y]; y2++) {
 				auto row = std::vector<std::string_view>();
-				for (auto x = 0; x < widths.size(); x++) {
+				for (size_t x = 0; x < widths.size(); x++) {
 					auto s = util::lines_iterator::begin(_table[y][x])[y2];
 					row.push_back(s);
 				}

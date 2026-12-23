@@ -13,7 +13,7 @@ namespace vulkan {
 
 namespace ui {
 	struct State {
-		static constexpr int SELECTED_NONE = -1;
+		static constexpr uint32_t SELECTED_NONE = 0;
 		enum SceneTab {
 			Nothing,
 			Nodes,
@@ -35,7 +35,7 @@ namespace ui {
 		vulkan::SceneTexture scene_texture;
 		bool showing_preview = true;
 		glm::vec2 prev_mouse_pos = glm::vec2(0);
-		int selected_item = -1;
+		uint32_t selected_item = SELECTED_NONE;
 		SceneTab scene_tab = Nodes;
 		std::string selected_name = "";
 		bool dup_name_error;

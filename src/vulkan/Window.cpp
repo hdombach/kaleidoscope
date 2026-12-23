@@ -330,7 +330,7 @@ namespace vulkan {
 				return Error(ErrorType::VULKAN, "Could not acquire swapchain images", VkError(err));
 			}
 
-			for (auto i = 0; i < IMAGE_COUNT; i++) {
+			for (uint32_t i = 0; i < IMAGE_COUNT; i++) {
 				_frames[i].image = images[i];
 			}
 

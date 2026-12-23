@@ -46,6 +46,7 @@ namespace vulkan {
 			case VK_DESCRIPTOR_TYPE_MAX_ENUM:
 				return "VK_DESCRIPTOR_TYPE_MAX_ENUM";
 		}
+		return "Unknown VkDescriptorType";
 	}
 	
 	util::Result<DescriptorSetLayout, Error> DescriptorSetLayout::create(
@@ -176,7 +177,7 @@ namespace vulkan {
 			}
 		}
 
-		for (auto i = 0; i < count; i++) {
+		for (uint32_t i = 0; i < count; i++) {
 			auto writes = std::vector<VkWriteDescriptorSet>();
 			int binding = 0;
 			for (auto &attachment : attachments) {

@@ -52,11 +52,11 @@ namespace cg {
 		c.prim("tok_tok") = T::IntConst | T::Ident;
 		c.prim("ref_ref") = c["ref_ref"] | c["tok_ref"];
 
-		c.prim("concat_tok") = T::ParanOpen + T::ParanClose | T::IntConst;
-		c.prim("concat_ref") = T::ParanOpen + T::ParanClose | c["concat_ref"];
+		c.prim("concat_tok") = (T::ParanOpen + T::ParanClose) | T::IntConst;
+		c.prim("concat_ref") = (T::ParanOpen + T::ParanClose) | c["concat_ref"];
 
-		c.prim("tok_concat") = T::IntConst | T::ParanOpen + T::ParanClose;
-		c.prim("ref_concat") = c["ref_concat"] | T::ParanOpen + T::ParanClose;
+		c.prim("tok_concat") = T::IntConst | (T::ParanOpen + T::ParanClose);
+		c.prim("ref_concat") = c["ref_concat"] | (T::ParanOpen + T::ParanClose);
 
 		EXPECT(c.prep());
 

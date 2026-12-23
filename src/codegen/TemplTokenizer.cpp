@@ -121,7 +121,7 @@ namespace cg {
 		bool in_statement = false;
 		auto cur_token = Token();
 		int skipped_pad = 0;
-		for (auto i = 0; i < tokens.size(); i++) {
+		for (size_t i = 0; i < tokens.size(); i++) {
 			auto &t = tokens[i];
 
 			//Handle remove padding before and after

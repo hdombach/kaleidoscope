@@ -97,7 +97,7 @@ namespace vulkan {
 			return Error(ErrorType::MISC, "Could not create images", err.value());
 		}
 
-		for (auto i = 0; i < Window::IMAGE_COUNT; i++) {
+		for (uint32_t i = 0; i < Window::IMAGE_COUNT; i++) {
 			result->_mapped_uniforms.push_back(MappedComputeUniform());
 			if (auto err = MappedComputeUniform::create(std::format("Ray pass uniform #{}", i)).move_or(result->_mapped_uniforms.back())) {
 				return Error(ErrorType::VULKAN, "Could not create mapped uniform", {err.value()});
@@ -666,4 +666,5 @@ const char *vulkan::RayPass::Error::type_str(vulkan::RayPass::ErrorType t) {
 		case vulkan::RayPass::ErrorType::MISC:
 			return "RayPass.MISC";
 	}
+	return "RayPass.UNKNOWN";
 }

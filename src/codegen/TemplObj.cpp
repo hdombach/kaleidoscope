@@ -51,6 +51,11 @@ namespace cg {
 		_builtins = nullptr;
 	}
 
+	TemplObj::TemplObj(uint64_t val) {
+		_v = static_cast<TemplInt>(val);
+		_builtins = nullptr;
+	}
+
 	TemplObj::TemplObj(TemplFunc const &func) {
 		_v = func;
 		_builtins = nullptr;
@@ -299,6 +304,7 @@ namespace cg {
 			case Type::None:
 				return {"<none>"};
 		}
+		return Error(ErrorType::RUNTIME_CG, "Unknown type");
 	}
 
 	TemplObj::Type TemplObj::type() const {

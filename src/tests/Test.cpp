@@ -69,7 +69,7 @@ int test_main(std::vector<std::string> const &filters) {
 				continue;
 			}
 
-			for (int i = 0; i < test.second.variant_count(); i++) {
+			for (size_t i = 0; i < test.second.variant_count(); i++) {
 				total++;
 				try {
 					log_trace() << "Starting test: " << test.first << ":" << i << std::endl;
