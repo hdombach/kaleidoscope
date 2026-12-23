@@ -56,6 +56,11 @@ namespace cg {
 		_builtins = nullptr;
 	}
 
+	TemplObj::TemplObj(size_t val) {
+		_v = static_cast<TemplInt>(val);
+		_builtins = nullptr;
+	}
+
 	TemplObj::TemplObj(TemplFunc const &func) {
 		_v = func;
 		_builtins = nullptr;

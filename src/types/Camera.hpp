@@ -3,6 +3,7 @@
 #include <array>
 #include <memory>
 
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/fwd.hpp>
 #include <glm/glm.hpp>
 #include <glm/ext/quaternion_float.hpp>

@@ -11,7 +11,7 @@ class MainRecipe(ConanFile):
         self.requires("stb/cci.20230920")
         self.requires("glfw/3.4")
         self.requires("tinyobjloader/2.0.0-rc10")
-        self.requires("glm/cci.20230113")
+        self.requires("glm/1.0.3")
         self.requires("imgui/1.91.4-docking")
         self.requires("vulkan-headers/1.3.268.0")
         self.requires("shaderc/2026.4")
