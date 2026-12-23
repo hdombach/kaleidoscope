@@ -406,6 +406,7 @@ const char *types::ResourceManager::Error::type_str(types::ResourceManager::Erro
 		case types::ResourceManager::ErrorType::VULKAN:
 			return "ResourceManager.VULKAN";
 	}
+	return "ResourceManager.UNKNOWN";
 }
 
 std::ostream &operator<<(std::ostream &os, types::ResourceManager::ErrorType t) {

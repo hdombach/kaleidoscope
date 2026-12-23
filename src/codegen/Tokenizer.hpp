@@ -35,7 +35,7 @@ namespace cg {
 
 			Token &operator+=(Token const &rhs);
 		private:
-			int _type=int(Type::Unmatched);
+			size_t _type=size_t(Type::Unmatched);
 			std::string _str;
 			util::FileLocation _loc;
 

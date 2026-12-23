@@ -103,7 +103,7 @@ namespace vulkan {
 		_rchild = std::unique_ptr<BVNodeBuilder>(new BVNodeBuilder());
 
 		auto avg_pos = _pos_sum / static_cast<float>(_verts.size());
-		for (int i = 0; i < _verts.size(); i += 3) {
+		for (size_t i = 0; i < _verts.size(); i += 3) {
 			auto v1 = _verts[i + 0];
 			auto v2 = _verts[i + 1];
 			auto v3 = _verts[i + 2];
@@ -136,7 +136,7 @@ namespace vulkan {
 			_rchild = std::unique_ptr<BVNodeBuilder>(new BVNodeBuilder());
 			bool is_left = true;
 
-			for (int i = 0; i < _verts.size(); i += 3) {
+			for (size_t i = 0; i < _verts.size(); i += 3) {
 				auto v1 = _verts[i + 0];
 				auto v2 = _verts[i + 1];
 				auto v3 = _verts[i + 2];

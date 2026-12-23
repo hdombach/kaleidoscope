@@ -205,11 +205,15 @@ namespace util {
 		size_t length = 16
 	) {
 		if (lhs == rhs) return abbrev(lhs, length);
-		int i;
+		size_t i;
 		for (i = 0; i < lhs.size(); i++) {
 			if (lhs[i] != rhs[i]) break;
 		}
-		i = std::max(i - static_cast<int>(length), 0);
+		if (length > i) {
+			i = 0;
+		} else {
+			i = i - length;
+		}
 		return util::f(
 			"\"",
 			abbrev({lhs.begin() + i, lhs.end()}, length),
@@ -223,14 +227,14 @@ namespace util {
 		std::string const &str,
 		util::FileLocation const &loc
 	) {
-		int i = 1;
+		uint32_t i = 1;
 		auto msg = std::string();
 		for (auto line : get_lines(str)) {
 			if (i > loc.line-4) {
 				msg += std::string(line) + "\n";
 			}
 			if (i == loc.line) {
-				for (auto c = 0; c < std::max(loc.column, 1u)-1; c++) {
+				for (uint32_t c = 0; c < std::max(loc.column, 1u)-1; c++) {
 					if (line[c] == '\t') {
 						msg += "\t";
 					} else {

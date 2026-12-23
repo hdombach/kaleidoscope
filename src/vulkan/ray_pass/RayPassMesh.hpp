@@ -106,7 +106,7 @@ namespace vulkan {
 		};
 
 		std::ostream& print_debug(std::ostream& os) const;
-	} __attribute__((packed));
+	};
 
 	/**
 	 * @brief Intermediate class for building bounding volume hierarchy

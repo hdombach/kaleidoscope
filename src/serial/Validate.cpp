@@ -39,7 +39,7 @@ namespace serial {
 		} else {
 			try {
 				e._value = std::stoi(child->consumed_all());
-			} catch (std::exception e) {
+			} catch (std::exception const &e) {
 				return Error(
 					ErrorType::VALIDATE_ERROR,
 					util::f("Couldn't parse enumerator int: ", e.what())

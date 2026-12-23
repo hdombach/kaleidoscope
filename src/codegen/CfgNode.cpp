@@ -112,6 +112,7 @@ namespace cg {
 				os << "]";
 				return os;
 		}
+		return os << "Unknown";
 	}
 
 	std::string CfgLeaf::str(Token::Config const &tok_config) const {
@@ -132,6 +133,7 @@ namespace cg {
 			case Type::cls:
 				return rule_set() == other.rule_set();
 		}
+		return false;
 	}
 
 	bool CfgLeaf::operator!=(CfgLeaf const &other) const {

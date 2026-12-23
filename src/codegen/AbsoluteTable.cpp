@@ -61,7 +61,7 @@ namespace cg::abs {
 	std::string RulePos::str() const {
 		auto str = std::string();
 		auto &r = rule();
-		int i = 0;
+		uint32_t i = 0;
 		for (auto &leaf : r.leaves()) {
 			if (i == _offset) {
 				str += "|";
@@ -199,7 +199,7 @@ namespace cg::abs {
 		auto label_row = std::vector<std::string>();
 		label_row.push_back("state");
 		label_row.push_back("current rules");
-		for (int i = 0; i < _ctx->tok_config().size(); i++) {
+		for (size_t i = 0; i < _ctx->tok_config().size(); i++) {
 			label_row.push_back(_ctx->tok_config().name_table[i]);
 		}
 		for (auto &rule : _ctx->cfg_rule_sets()) {
@@ -208,7 +208,7 @@ namespace cg::abs {
 		table.push_back(label_row);
 
 
-		for (int i = 0; i < _table_states.size(); i++) {
+		for (size_t i = 0; i < _table_states.size(); i++) {
 			auto row_str = std::vector<std::string>();
 			row_str.push_back(std::to_string(i));
 			row_str.push_back(_table_states[i].str());
@@ -232,7 +232,7 @@ namespace cg::abs {
 		//State rule does not already exist. Create a new one
 		if (r == _table_states.end()) {
 			_table_states.push_back(table_state);
-			for (auto i = 0; i < _state_size(); i++) {
+			for (size_t i = 0; i < _state_size(); i++) {
 				_states.push_back(0);
 			}
 		}
@@ -257,7 +257,7 @@ namespace cg::abs {
 
 	AbsoluteTable::Entry &AbsoluteTable::lookup_tok(
 		TableState const &r,
-		int t
+		uint32_t t
 	) {
 		log_assert(t < _token_size, util::f(t, " is not a valid token"));
 		return row(r).begin()[t];
@@ -265,7 +265,7 @@ namespace cg::abs {
 
 	AbsoluteTable::Entry &AbsoluteTable::lookup_tok(
 		uint32_t state_id,
-		int t
+		uint32_t t
 	) {
 		log_assert(t < _token_size, util::f(t, " is not a valid token"));
 		return row(state_id).begin()[t];

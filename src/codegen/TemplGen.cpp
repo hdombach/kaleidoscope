@@ -62,25 +62,25 @@ namespace cg {
 			T::ExpE;
 
 		c.prim("exp_sing")
-			= T::Ident + c["whitespace"]
-			| T::IntConst + c["whitespace"]
-			| T::StrConst + c["whitespace"]
-			| c["exp_paran"] + c["whitespace"];
+			= (T::Ident + c["whitespace"])
+			| (T::IntConst + c["whitespace"])
+			| (T::StrConst + c["whitespace"])
+			| (c["exp_paran"] + c["whitespace"]);
 
 		c.temp("exp_paran") = T::ParanOpen + c["whitespace"] + c["exp"] + T::ParanClose;
 
 		c.prim("exp1") = c["exp_sing"] + c.cls(c["exp_member"] | c["exp_call"]);
 		c.prim("exp_member") = T::Period + c["whitespace"] + T::Ident;
 		c.temp("exp_call_args")
-			= c["exp"] + c.cls(T::Comma + c["whitespace"] + c["exp"])
+			= (c["exp"] + c.cls(T::Comma + c["whitespace"] + c["exp"]))
 			| c.empty();
 		c.prim("exp_call") = T::ParanOpen + c["whitespace"] + c["exp_call_args"] + T::ParanClose + c["whitespace"];
 
 		c.prim("exp2")
-			= c["exp_plus"] + c["whitespace"]
-			| c["exp_min"] + c["whitespace"]
-			| c["exp_log_not"] + c["whitespace"]
-			| c["exp1"] + c["whitespace"];
+			= (c["exp_plus"] + c["whitespace"])
+			| (c["exp_min"] + c["whitespace"])
+			| (c["exp_log_not"] + c["whitespace"])
+			| (c["exp1"] + c["whitespace"]);
 
 		c.prim("exp_plus") = T::Plus + c["whitespace"] + c["exp2"];
 		c.prim("exp_min") = T::Minus + c["whitespace"] + c["exp2"];
@@ -119,8 +119,8 @@ namespace cg {
 		c.prim("exp_log_or") = T::LOr + c["whitespace"] + c["exp11"];
 
 		c.prim("exp_filter_frag")
-			= T::Ident + c["exp_call"]
-			| T::Ident;
+			= (T::Ident + c["exp_call"])
+			| (T::Ident);
 
 		c.prim("exp_filter") =
 			c["exp12"] + c.cls(T::Bar + c["exp_filter_frag"]) +
@@ -146,10 +146,10 @@ namespace cg {
 			c["whitespace"] + T::Endif + c["whitespace"] +
 			T::StmtE;
 		c.temp("sif_start_chain")
-			= c["line"] + c["sif_start_chain"]
-			| c["sfrag_elif"] + c["sif_start_chain"]
-			| c["sfrag_else"] + c.cls(c["line"]) + c["sfrag_endif"]
-			| c["sfrag_endif"];
+			= (c["line"] + c["sif_start_chain"])
+			| (c["sfrag_elif"] + c["sif_start_chain"])
+			| (c["sfrag_else"] + c.cls(c["line"]) + c["sfrag_endif"])
+			| (c["sfrag_endif"]);
 
 		c.prim("sif") = c["sfrag_if"] + c["sif_start_chain"];
 
@@ -167,11 +167,11 @@ namespace cg {
 
 
 		c.prim("sfrag_argdef_list")
-			= c["sfrag_argdef"] + c.cls(T::Comma + c["whitespace"] + c["sfrag_argdef"])
+			= (c["sfrag_argdef"] + c.cls(T::Comma + c["whitespace"] + c["sfrag_argdef"]))
 			| c.empty();
 		c.prim("sfrag_argdef")
-			= T::Ident + c["whitespace"] + T::Assignment + c["whitespace"] + c["exp"]
-			| T::Ident + c["whitespace"];
+			= (T::Ident + c["whitespace"] + T::Assignment + c["whitespace"] + c["exp"])
+			| (T::Ident + c["whitespace"]);
 
 		c.prim("sfrag_macro") =
 			T::StmtB +
@@ -215,11 +215,13 @@ namespace cg {
 	}
 
 	TemplGen::TemplGen(TemplGen &&other) {
-		_parser = std::move(other._parser);
+		_parser_result = std::move(other._parser_result);
 	}
 
 	TemplGen &TemplGen::operator=(TemplGen &&other) {
-		_parser = std::move(other._parser);
+		if (this != &other) {
+			_parser_result = std::move(other._parser_result);
+		}
 		return *this;
 	}
 
@@ -445,7 +447,7 @@ namespace cg {
 		auto result = std::string();
 		CG_ASSERT(node.cfg_rule() == "sif", "INTERNAL func can only parser sif nodes");
 
-		int i = 0;
+		size_t i = 0;
 		bool cg_current_block = false;
 		TemplDict block_args;
 		//TODO
@@ -539,7 +541,7 @@ namespace cg {
 		if (iter_obj.type() != TemplObj::Type::List) {
 			return Error(ErrorType::RUNTIME_CG, "For statement expression must be a list", iter_exp->location());
 		}
-		int index = 0;
+		size_t index = 0;
 		auto l = iter_obj.list().value();
 		for (auto &i : l) {
 			auto loop = TemplObj{
@@ -623,7 +625,7 @@ namespace cg {
 					" received."
 				));
 			}
-			int i = 0;
+			size_t i = 0;
 			for (auto &arg_node : macro_args) {
 				auto &[arg_name, arg_value] = arg_node;
 				if (i < l.size()) {

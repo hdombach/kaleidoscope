@@ -191,7 +191,7 @@ namespace cg {
 		auto msgs = std::vector<std::string>();
 
 		auto s = std::min(tokens.size(), test_tokens.size());
-		for (auto i = 0; i < s; i++) {
+		for (size_t i = 0; i < s; i++) {
 			if (tokens[i] != test_tokens[i]) {
 				msgs.push_back(util::f(
 					"Mismatch at index ", i, ": ", tokens[i].debug_str(TEMPL_TOK_CONFIG),

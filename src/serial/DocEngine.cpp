@@ -54,8 +54,8 @@ namespace serial {
 
 		c.temp("enum-blck") = c.cls(T::Whitespace | T::Comment | c["enumerator"]);
 		c.prim("enumerator")
-			= T::Identifier + T::Semicolon
-			| T::Identifier + c["whitespace"] + T::Equal + c["whitespace"] + T::IntConst + T::Semicolon;
+			= (T::Identifier + T::Semicolon)
+			| (T::Identifier + c["whitespace"] + T::Equal + c["whitespace"] + T::IntConst + T::Semicolon);
 
 		c.prim("bitfield-decl") = T::Bitfield + c["whitespace"] + T::Identifier
 			+ c["whitespace"] + T::OpenCurly + c["bitfield-blck"] + T::CloseCurly;
@@ -88,7 +88,7 @@ namespace serial {
 			| T::I64
 			| T::String
 			| T::Identifier
-			| c["generics"] + T::Less + c["field-type"] + T::Greater;
+			| (c["generics"] + T::Less + c["field-type"] + T::Greater);
 
 		if (auto err = c.prep().move_or()) {
 			return Error(ErrorType::PARSE_ERROR, "Could not prepare parser", err.value());

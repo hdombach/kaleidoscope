@@ -89,7 +89,7 @@ namespace util {
 
 				std::ostream &print(std::ostream &os) const {
 					uint32_t length = std::ceil(std::log10(_l.size()));
-					for (int i = 0; i < _l.size(); i++) {
+					for (size_t i = 0; i < _l.size(); i++) {
 						os << std::setfill(' ') << std::setw(length) << i + _one_indexed << ") ";
 						os << util::trim(_l[i]) << std::endl;
 					}

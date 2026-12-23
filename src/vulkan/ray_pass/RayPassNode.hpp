@@ -46,7 +46,7 @@ namespace vulkan {
 				};
 
 				std::ostream& print_debug(std::ostream& os) const;
-			} __attribute__((packed));
+			};
 
 			RayPassNode();
 			static util::Result<RayPassNode, vulkan::Error> create(const Node *node, const RayPass *ray_pass);

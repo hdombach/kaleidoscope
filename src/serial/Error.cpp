@@ -12,4 +12,5 @@ const char *serial::Error::type_str(serial::ErrorType t) {
 		case serial::ErrorType::VALIDATE_ERROR:
 			return "SerialError.VALIDATE_ERROR";
 	}
+	return "SerialError.UNKNOWN";
 }

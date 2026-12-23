@@ -6,9 +6,9 @@
 namespace vulkan {
 
 #ifdef DEBUG_MODE_ENABLED
-	static bool ENABLE_VALIDATION_LAYERS = true;
+	[[maybe_unused]] static bool ENABLE_VALIDATION_LAYERS = true;
 #else
-	static bool ENABLE_VALIDATION_LAYERS = false;
+	[[maybe_unused]] static bool ENABLE_VALIDATION_LAYERS = false;
 #endif
 
 	static const uint32_t WIDTH = 800;

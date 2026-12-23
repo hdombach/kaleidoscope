@@ -26,6 +26,7 @@ const char *cg::Error::type_str(cg::ErrorType t) {
 		case cg::ErrorType::ASSERT:
 			return "ErrorType.ASSERT";
 	}
+	return "Error.UNKNOWN";
 }
 
 std::ostream &operator<<(std::ostream &os, cg::ErrorType t) {

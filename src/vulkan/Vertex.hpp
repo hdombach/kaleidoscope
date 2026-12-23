@@ -81,7 +81,7 @@ namespace vulkan {
 					<< "\"tex_coord\":" << tex_coord
 					<< "}";
 			}
-	} __attribute__((packed));
+	};
 
 }
 

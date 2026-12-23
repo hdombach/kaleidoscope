@@ -32,7 +32,7 @@ namespace vulkan {
 					templ_property("mat4", "transformation"),
 					templ_property("mat4", "inverse_transformation"),
 				};
-			} __attribute__((packed));
+			};
 
 			/**
 			 * @brief Creates an empty InstancedPassNode

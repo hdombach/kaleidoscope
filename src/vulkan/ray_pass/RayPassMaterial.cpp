@@ -39,4 +39,5 @@ const char *vulkan::RayPassMaterial::Error::type_str(vulkan::RayPassMaterial::Er
 		case vulkan::RayPassMaterial::ErrorType::INVALID_ARG:
 			return "RayPassMaterial.ARG";
 	}
+	return "RayPassMaterial.UNKNOWN";
 }

@@ -213,7 +213,7 @@ namespace util {
 				_elements[id] = std::move(element);
 
 				// Remove item from element
-				for (int i = 0; i < _empty.size(); i++) {
+				for (size_t i = 0; i < _empty.size(); i++) {
 					if (_empty[i] == id) {
 						_empty.erase(_empty.begin() + i);
 					} else if (_empty[i] > id) {
