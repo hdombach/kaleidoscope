@@ -1,5 +1,7 @@
 #include "Node.hpp"
 #include "util/log.hpp"
+
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/euler_angles.hpp>
 

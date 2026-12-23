@@ -1,4 +1,5 @@
 #include "math.hpp"
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/fwd.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include "glm/gtx/quaternion.hpp"
