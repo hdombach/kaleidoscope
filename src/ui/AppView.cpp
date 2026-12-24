@@ -64,24 +64,24 @@ namespace ui {
 	glm::vec4 get_cam_movement() {
 		auto result = glm::vec4(0);
 
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_W))) {
+		if (ImGui::IsKeyDown(ImGuiKey_W)) {
 			result.z += 1;
 		}
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_S))) {
+		if (ImGui::IsKeyDown(ImGuiKey_S)) {
 			result.z -= 1;
 		}
 
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_D))) {
+		if (ImGui::IsKeyDown(ImGuiKey_D)) {
 			result.x -= 1;
 		}
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_A))) {
+		if (ImGui::IsKeyDown(ImGuiKey_A)) {
 			result.x += 1;
 		}
 
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_E))) {
+		if (ImGui::IsKeyDown(ImGuiKey_E)) {
 			result.y += 1;
 		}
-		if (ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Q))) {
+		if (ImGui::IsKeyDown(ImGuiKey_Q)) {
 			result.y -= 1;
 		}
 

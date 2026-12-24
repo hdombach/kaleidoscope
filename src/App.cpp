@@ -22,11 +22,11 @@ float comb_ratio_value = 0.0f;
 
 App::Ptr App::create(std::string const &name) {
 	uint32_t r;
-	auto result = new App();
 	if (auto err = vulkan::Graphics::init_default("Kaleidoscope").move_or()) {
 		log_error(*err);
 		return nullptr;
 	}
+	auto result = new App();
 	if (auto err = vulkan::Window::create().move_or(result->_window)) {
 		log_error(*err);
 		return nullptr;
@@ -35,6 +35,7 @@ App::Ptr App::create(std::string const &name) {
 		log_error(*err);
 		return nullptr;
 	}
+
 	result->_resource_manager = std::make_unique<types::ResourceManager>();
 
 	if (auto err = result->_resource_manager->add_texture_from_file("assets/viking_room.png").move_or(r)) {
@@ -143,8 +144,6 @@ App::~App() {
 
 void App::main_loop() {
 	while (!glfwWindowShouldClose(vulkan::Graphics::DEFAULT->window())) {
-		glfwPollEvents();
-
 		static auto start_time = std::chrono::high_resolution_clock::now();
 		auto current_time = std::chrono::high_resolution_clock::now();
 		auto time = std::chrono::duration<float, std::chrono::seconds::period>(current_time - start_time).count();
