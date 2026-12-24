@@ -188,6 +188,12 @@ namespace vulkan {
 			}
 		}
 
+		if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+			ImGui::UpdatePlatformWindows();
+			ImGui::RenderPlatformWindowsDefault();
+		}
+
+
 		_semaphore_index = (_semaphore_index + 1) % SEMAPHORE_COUNT;
 	}
 

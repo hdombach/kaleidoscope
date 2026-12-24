@@ -9,6 +9,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "graphics.hpp"
+#include "GLFW/glfw3.h"
 #include "defs.hpp"
 #include "util/log.hpp"
 #include "util/BaseError.hpp"
@@ -214,14 +215,21 @@ namespace vulkan {
 	}
 
 	util::Result<void, Error> Graphics::_init_window() {
+		glfwInitHint(GLFW_COCOA_MENUBAR, GLFW_TRUE);
+
 		if (!glfwInit()) {
 			return Error(ErrorType::MISC, "Could not initialize glfw");
 		}
 
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 		glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+		glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
+		glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_TRUE);
 
 		_window = glfwCreateWindow(WIDTH, HEIGHT, "Kaleidoscope", nullptr, nullptr);
+
+		glfwPollEvents();
+
 		glfwSetWindowUserPointer(_window, this);
 		glfwSetFramebufferSizeCallback(_window, _framebuffer_resize_callback);
 
@@ -569,8 +577,8 @@ namespace vulkan {
 	}
 
 	void Graphics::_create_surface() {
-		if (glfwCreateWindowSurface(_instance, _window, nullptr, &_surface) != VK_SUCCESS) {
-			throw std::runtime_error("failed to create window surface!");
+		if (auto err = glfwCreateWindowSurface(_instance, _window, nullptr, &_surface)) {
+			throw std::runtime_error(std::format("failed to create window surface! err: {}", VkError::type_str(err)));
 		}
 	}
 

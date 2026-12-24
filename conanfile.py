@@ -12,7 +12,7 @@ class MainRecipe(ConanFile):
         self.requires("glfw/3.4")
         self.requires("tinyobjloader/2.0.0-rc10")
         self.requires("glm/1.0.3")
-        self.requires("imgui/1.91.4-docking")
+        self.requires("imgui/1.93.1-docking")
         self.requires("vulkan-headers/1.3.268.0")
         self.requires("shaderc/2026.4")
         self.requires("portable-file-dialogs/0.1.0")

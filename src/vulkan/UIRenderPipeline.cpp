@@ -101,8 +101,8 @@ namespace vulkan {
 		}
 
 		if (_io->ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-			ImGui::UpdatePlatformWindows();
-			ImGui::RenderPlatformWindowsDefault();
+			//ImGui::UpdatePlatformWindows();
+			//ImGui::RenderPlatformWindowsDefault();
 		}
 	}
 
@@ -141,7 +141,7 @@ namespace vulkan {
 		_io = &ImGui::GetIO();
 		_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 		_io->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-		//_io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // allows imgui windows to be dragged outisde of main window
+		_io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // allows imgui windows to be dragged outisde of main window
 		log_info() << "Font path is " << util::g_env.working_dir << "/assets/Helvetica.ttc" << std::endl;
 		//TODO: error handling
 		_io->Fonts->AddFontFromFileTTF(util::env_file_path("./assets/Helvetica.ttc").value().c_str(), 14);
@@ -170,15 +170,13 @@ namespace vulkan {
 		init_info.QueueFamily = Graphics::DEFAULT->get_queue_index().value();
 		init_info.Queue = Graphics::DEFAULT->queue();
 		init_info.DescriptorPool = _descriptor_pool;
-		init_info.Subpass = 0;
 		init_info.MinImageCount = Window::IMAGE_COUNT;
 		init_info.ImageCount = Window::IMAGE_COUNT;
-		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-		init_info.RenderPass = _render_pass;
+		init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+		init_info.PipelineInfoMain.RenderPass = _render_pass;
+		init_info.PipelineInfoMain.Subpass = 0;
 
 		ImGui_ImplVulkan_Init(&init_info);
-
-		ImGui_ImplVulkan_CreateFontsTexture();
 	}
 
 	void UIRenderPipeline::_render_frame(
