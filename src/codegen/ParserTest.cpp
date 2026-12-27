@@ -55,7 +55,7 @@ namespace cg {
 				node->compress(_parser->cfg().prim_names());
 
 				auto file = std::ofstream(filename);
-				node->print_dot(file, util::f("Test ", _test.full_name(), " variant ", _variant));
+				node->format_dot(std::ostream_iterator<char>(file), std::format("Test {} variant {}", _test.full_name(), _variant));
 
 				if (_variant == 1) {
 					auto table_file = std::ofstream("gen/test-output-table.txt");

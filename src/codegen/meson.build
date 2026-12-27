@@ -2,6 +2,7 @@ codegen_sources = [
 	'CfgNode.cpp',
 	'CfgContext.cpp',
 	'AstNode.cpp',
+  'AstNodeIterator.cpp',
 	'SParser.cpp',
 	'TemplGen.cpp',
 	'TemplObj.cpp',
@@ -9,7 +10,6 @@ codegen_sources = [
 	'AbsoluteTable.cpp',
 	'Tokenizer.cpp',
 	'TemplTokenizer.cpp',
-	'ParserContext.cpp',
 	'Error.cpp',
 ]
 

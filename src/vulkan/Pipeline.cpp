@@ -305,7 +305,7 @@ namespace vulkan {
 
 		_descriptor_set_layouts = std::move(other._descriptor_set_layouts);
 
-		return other;
+		return *this;
 	}
 
 	void Pipeline::destroy() {

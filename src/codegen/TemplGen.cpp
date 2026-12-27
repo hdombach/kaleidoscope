@@ -255,7 +255,7 @@ namespace cg {
 		}
 		node->compress(_parser->cfg().prim_names());
 
-		node->print_dot(file, label);
+		std::ignore = node->format_dot(std::ostream_iterator<char>(file), label);
 
 		file.close();
 
@@ -678,7 +678,7 @@ namespace cg {
 
 
 		std::ofstream file("gen/templgen-include.gv");
-		included_node->print_dot(file, "templgen-include");
+		included_node->format_dot(std::ostream_iterator<char>(file), "templgen-include");
 		file.close();
 
 		return _codegen(*included_node, args);
