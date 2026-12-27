@@ -1,9 +1,9 @@
 #include "AstNode.hpp"
+#include "TemplTokenizer.hpp"
 #include "util/Util.hpp"
 #include "util/log.hpp"
 #include "util/PrintTools.hpp"
 #include "AstNodeIterator.hpp"
-#include "ParserContext.hpp"
 
 namespace cg {
 	Token _default_token;
@@ -274,106 +274,72 @@ namespace cg {
 		return r;
 	}
 
-	std::ostream &AstNode::print_debug(std::ostream &os) const {
-		std::string str;
-		if (_type == Type::Leaf) {
-			if (tok().type() == int(Token::Type::Eof)) {
-				str = "EOF";
-			} else {
-				str = util::escape_str(tok().content());
-			}
-		} else if (_type == Type::Rule) {
-			str = _cfg_rule;
-		}
-		if (begin() == end()) {
-			os << '"' << str << '"';
-		} else {
-			os << "{";
-			os << '"' << str << '"' << ": ";
-			os << util::plist(*this);
-			os << "}";
-		}
-		return os;
-	}
-
-	std::ostream &AstNode::print_pre_order(std::ostream &os) const {
-		if (_type == Type::Leaf) {
-			os << _parser_ctx->tok_config().name_table[tok().type()];
-		} else {
-			os << _cfg_rule;
-		}
-		os << " ";
-		for (auto &child : *this) {
-			child.print_pre_order(os);
-		}
-		return os;
-	}
-
-	std::ostream &AstNode::print_src(std::ostream &os) const {
-		if (_type == Type::Leaf) {
-			os << tok().content();
-		} else {
-			for (auto &child : *this) {
-				child.print_src(os);
-			}
-		}
-		return os;
-	}
-
-	std::ostream &AstNode::print_dot(
-		std::ostream &os,
-		std::string const &name
-	) const {
-		os << "digraph graphname {" << std::endl;
-		if (!_cfg_rule.empty()) {
-			os << "label=\"" << name << "\"\n";
-		}
-		_print_dot_attributes(os);
-		_print_dot_paths(os);
-		os << "}" << std::endl;
-		return os;
-	}
-
 	std::string AstNode::str() const {
-		auto ss = std::stringstream();
-		print_debug(ss);
-		return ss.str();
+		auto str = std::string();
+		format_debug(std::back_inserter(str));
+		return str;
 	}
 
 	std::string AstNode::str_src() const {
-		auto ss = std::stringstream();
-		print_src(ss);
-		return ss.str();
+		auto str = std::string();
+		format_src(std::back_inserter(str));
+		return str;
 	}
 
 	std::string AstNode::str_pre_order() const {
-		auto ss = std::stringstream();
-		print_pre_order(ss);
-		return ss.str();
+		auto str = std::string();
+		format_src(std::back_inserter(str));
+		return str;
 	}
 
-	void AstNode::_print_dot_attributes(std::ostream &os) const {
-		os << "ast_" << id() << " [label=\"";
-		if (_type == Type::Rule) {
-			log_assert(!_cfg_rule.empty(), "A rule AstNode must have valid cfg name");
-			os << "<" << _cfg_rule << ">";
-		} else if (_type == Type::Leaf) {
-			log_assert(begin() == end(), "A string AstNode must have no children");
-			os << "\\\"" << util::escape_str(_token->content()) << "\\\"" << std::endl;
-		} else {
-			os << "none" << std::endl;
-		}
-		os << "\"];" << std::endl;
+	ParserContext::ParserContext(Token::Config const &tok_config):
+		_tok_config(&tok_config)
+	{ }
 
-		for (auto const &child : *this) {
-			child._print_dot_attributes(os);
-		}
+	void ParserContext::destroy() {
+		_node_id = 0;
+		_node_count = 0;
+		_items.clear();
+		_node_bank.clear();
 	}
 
-	void AstNode::_print_dot_paths(std::ostream &os) const {
-		for (auto const &child : *this) {
-			os << "ast_" << id() << " -> ast_" << child.id() << ";" << std::endl;
-			child._print_dot_paths(os);
+	std::vector<Token> const &ParserContext::get_tokens(util::StringRef str) {
+		log_assert(_tok_config, "Tok config must be initiallized before calling get_tokens");
+		auto &item = _items[str.location().file_name];
+		if (item.source.empty()) {
+			item.source = str.str();
+			if (_tok_config->templ) {
+				item.tokens = tokenize_templ({item.source.c_str(), str.location().file_name.c_str()});
+			} else {
+				item.tokens = tokenize({item.source.c_str(), str.location().file_name.c_str()}, *_tok_config);
+			}
 		}
+		return item.tokens;
 	}
+
+	AstNode &ParserContext::create_tok_node(Token const &token) {
+		auto &n = create_node();
+		n = AstNode::create_tok(++_node_id, token, *this);
+		return n;
+	}
+
+	AstNode &ParserContext::create_rule_node(std::string const &cfg_name) {
+		auto &n = create_node();
+		n = AstNode::create_rule(++_node_id, cfg_name, *this);
+		return n;
+	}
+
+	AstNode &ParserContext::create_node() {
+		while (_node_count >= _node_bank.size() * 100) {
+			_node_bank.push_back(std::vector<AstNode>(100));
+		}
+		auto &n = _node_bank[_node_count / 100][_node_count % 100];
+		_node_count++;
+		return n;
+	}
+
+	Token::Config const &ParserContext::tok_config() const {
+		return *_tok_config;
+	}
+
 }

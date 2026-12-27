@@ -2,7 +2,6 @@
 
 #include <cstdint>
 
-#include "codegen/ParserContext.hpp"
 #include "util/StringRef.hpp"
 #include "util/result.hpp"
 #include "CfgContext.hpp"

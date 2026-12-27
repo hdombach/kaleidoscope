@@ -3,7 +3,7 @@
 /* Sub-program for generating code-generated document interfaces */
 
 #include "codegen/AbsoluteSolver.hpp"
-#include "codegen/ParserContext.hpp"
+#include "codegen/AstNode.hpp"
 #include "Tokenizer.hpp"
 #include "util/result.hpp"
 #include "Error.hpp"

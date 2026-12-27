@@ -5,7 +5,7 @@
 #include <queue>
 
 #include "Tokenizer.hpp"
-#include "codegen/ParserContext.hpp"
+#include "codegen/AstNode.hpp"
 #include "codegen/TemplGen.hpp"
 #include "serial/Args.hpp"
 #include "util/Util.hpp"
@@ -144,7 +144,7 @@ namespace serial {
 				out_filename = out_filename / std::filesystem::path(filename + ".gv").filename();
 				auto out_file = std::ofstream(out_filename);
 				log_info() << "Outputting debug too " << out_filename << std::endl;
-				node->print_dot(out_file, filename);
+				node->format_dot(std::ostreambuf_iterator<char>(out_file), filename);
 				out_file.close();
 			}
 

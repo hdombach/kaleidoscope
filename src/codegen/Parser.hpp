@@ -7,7 +7,6 @@
 #include "AstNode.hpp"
 #include "CfgContext.hpp"
 #include "Tokenizer.hpp"
-#include "ParserContext.hpp"
 #include "Error.hpp"
 
 namespace cg {

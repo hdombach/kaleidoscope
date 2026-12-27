@@ -28,6 +28,10 @@ namespace serial {
 		} else if (strcmp(argv[0], "-v") == 0) {
 			g_args.verbosity_level++;
 			util::g_log_flags |= Importance::INFO;
+			return 1;
+		} else if (strcmp(argv[0], "-vv") == 0) {
+			g_args.verbosity_level += 2;
+			util::g_log_flags |= Importance::INFO;
 			util::g_log_flags |= Importance::TRACE;
 			return 1;
 		} else {

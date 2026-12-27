@@ -1,4 +1,8 @@
-#include "AstNode.hpp"
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
 
 namespace cg {
 	class AstNode;
@@ -14,40 +18,22 @@ namespace cg {
 		public:
 			AstNodeIterator() = default;
 
-			AstNodeIterator(AstNode *node): _node(node) {}
+			AstNodeIterator(AstNode *node);
 
-			AstNodeIterator& operator++() {
-				_node = _node->_sibling_next;
-				return *this;
-			}
+			AstNodeIterator& operator++();
 
-			AstNodeIterator operator++(int) {
-				auto r = *this;
-				++(*this);
-				return r;
-			}
+			AstNodeIterator operator++(int);
 
-			reference operator[](uint32_t i) {
-				auto r = *this;
-				while (i > 0) {
-					r++;
-					i--;
-				}
-				return *r;
-			}
+			reference operator[](uint32_t i);
 
-			bool operator==(AstNodeIterator const &other) const {
-				return _node == other._node;
-			}
-			bool operator!=(AstNodeIterator const &other) const {
-				return !(*this == other);
-			}
+			bool operator==(AstNodeIterator const &other) const;
+			bool operator!=(AstNodeIterator const &other) const;
 
-			reference operator*() { return *_node; }
-			const_reference operator*() const { return *_node; }
+			reference operator*();
+			const_reference operator*() const;
 
-			pointer operator->() { return _node; }
-			const_pointer operator->() const { return _node; }
+			pointer operator->();
+			const_pointer operator->() const;
 
 
 		private:
