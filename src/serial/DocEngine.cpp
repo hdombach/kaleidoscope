@@ -133,7 +133,7 @@ namespace serial {
 			if (auto err = _parser->parse({src.c_str(), filename.c_str()}, _parser_ctx).move_or(node)) {
 				return Error(
 					ErrorType::PARSE_ERROR,
-					util::f("Could not parse file ", filename),
+					std::format("Could not parse file {}", filename),
 					err.value()
 				);
 			}
@@ -153,7 +153,7 @@ namespace serial {
 			if (auto err = _doc.add_file(*node, filename).move_or()) {
 				return Error(
 					ErrorType::VALIDATE_ERROR,
-					util::f("Could not validate file ", filename),
+					std::format("Could not validate file {}", filename),
 					err.value()
 				);
 			}
@@ -176,8 +176,8 @@ namespace serial {
 			}
 
 			auto path = std::filesystem::path(filename);
-			auto hpp_filename = util::f(g_args.out_dir, "/", path.stem().string(), ".hpp");
-			auto cpp_filename = util::f(g_args.out_dir, "/", path.stem().string(), ".cpp");
+			auto hpp_filename = std::format("{}/{}.hpp", g_args.out_dir, path.stem().string());
+			auto cpp_filename = std::format("{}/{}.cpp", g_args.out_dir, path.stem().string());
 
 			std::ofstream header_file(hpp_filename);
 			header_file << header_generated;

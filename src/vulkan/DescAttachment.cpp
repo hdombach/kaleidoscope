@@ -56,7 +56,7 @@ namespace vulkan {
 		if (_type != Type::UNIFORM) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot add uniform to attachment of type ", type_str(_type))
+				std::format("Cannot add uniform to attachment of type {}", type_str(_type))
 			);
 			return *this;
 		}
@@ -75,7 +75,7 @@ namespace vulkan {
 		if (_type != Type::STORAGE_BUFFER) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot add buffer to attachment of type ", type_str(_type))
+				std::format("Cannot add buffer to attachment of type {}", type_str(_type))
 			);
 			return *this;
 		}
@@ -93,7 +93,7 @@ namespace vulkan {
 		if (_type != Type::IMAGE) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot add images to attachment of type ", type_str(_type))
+				std::format("Cannot add images to attachment of type {}", type_str(_type))
 			);
 			return *this;
 		}
@@ -129,14 +129,14 @@ namespace vulkan {
 		if (_type != Type::IMAGE_TARGET) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot add image target to attachment of type ", type_str(_type))
+				std::format("Cannot add iamge target to attachment of type {}", type_str(_type))
 			);
 			return *this;
 		}
 		if (image_view == nullptr) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot add a null image target")
+				"Cannot add a null image target"
 			);
 			return  *this;
 		}
@@ -152,7 +152,7 @@ namespace vulkan {
 		if (_type != Type::IMAGE) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot assign a sampler to attachment of type ", type_str(_type))
+				std::format("Cannot assign a sampler to attachment of type {}.", type_str(_type))
 			);
 			return *this;
 		}
@@ -166,7 +166,7 @@ namespace vulkan {
 		if (_type != Type::IMAGE) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				util::f("Cannot assign image layout to attachment of type ", type_str(_type))
+				std::format("Cannot assign image layout to attachment of type {}.", type_str(_type))
 			);
 			return *this;
 		}

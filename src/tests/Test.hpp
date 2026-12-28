@@ -122,10 +122,9 @@ class Test {
 			_test_empty = false;
 			if (val.has_value()) {
 				auto more_msgs = msgs;
-				more_msgs.push_back(util::f(
-						"Expected error ",
-						TypedError<ErrType>::type_str(t),
-						" but no error was thrown"
+				more_msgs.push_back(std::format(
+						"Expected error {} but no error was thrown",
+						TypedError<ErrType>::type_str(t)
 				));
 				fail(more_msgs, loc);
 			}
@@ -141,9 +140,12 @@ class Test {
 			_test_empty = false;
 			if (lhs != rhs) {
 				auto more_msgs = msgs;
-				more_msgs.push_back(util::f("Lhs and rhs are not equal. (", util::abbrev_diff(util::f(lhs), util::f(rhs)), ")"));
-				more_msgs.push_back(util::f("lhs: ", std::quoted(util::f(lhs))));
-				more_msgs.push_back(util::f("rhs: ", std::quoted(util::f(rhs))));
+				auto lhs_str = std::string(), rhs_str = std::string();
+				std::format_to(std::back_inserter(lhs_str), "{}", lhs);
+				std::format_to(std::back_inserter(rhs_str), "{}", rhs);
+				more_msgs.push_back(std::format("lhs and rhs are not equal. ({})", util::abbrev_diff(lhs_str, rhs_str)));
+				more_msgs.push_back(std::format("lhs: {}", lhs_str));
+				more_msgs.push_back(std::format("rhs: {}", rhs_str));
 				fail(more_msgs, loc);
 			}
 		}
@@ -162,7 +164,7 @@ class Test {
 			bool equal = true;
 			for (i = 0; i < s; i++) {
 				if (lhs[i] != rhs[i]) {
-					m.push_back(util::f("Lhs and rhs are not equal at index ", i, " (", lhs[i], " != ", rhs[i], ")"));
+					m.push_back(std::format("lhs and rhs are not equal at index {} ({} != {})", i, lhs[i], rhs[i]));
 					equal = false;
 					break;
 				}
@@ -170,16 +172,16 @@ class Test {
 
 			if (equal) {
 				if (i < lhs.size()) {
-					m.push_back(util::f("Lhs is longer than rhs."));
+					m.push_back("lhs is longer than rhs.");
 					equal = false;
 				} else if (i < rhs.size()) {
-					m.push_back(util::f("Rhs is longer than lhs."));
+					m.push_back("rhs is longer than rhs.");
 				}
 			}
 
 			if (!equal) {
-				m.push_back(util::f("lhs: ", util::plist(lhs).str()));
-				m.push_back(util::f("rhs: ", util::plist(rhs).str()));
+				m.push_back(std::format("lhs: {}", lhs));
+				m.push_back(std::format("rhs: {}", rhs));
 				fail(m, loc);
 			}
 		}

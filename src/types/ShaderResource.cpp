@@ -19,7 +19,7 @@ namespace types {
 		auto result = new ShaderResource(name, Type::Uint);
 		result->_as_float = val;
 		result->_primitive_size = sizeof(uint32_t);
-		result->_declaration = util::f("uint ", name);
+		result->_declaration = std::format("uint {}", name);
 		result->_uniform_declaration = result->_glsl_declaration = "uint";
 		result->_alignment = 4;
 		return Ptr(result);
@@ -32,7 +32,7 @@ namespace types {
 		auto result = new ShaderResource(name, Type::Float);
 		result->_as_float = val;
 		result->_primitive_size = sizeof(float);
-		result->_declaration = util::f("float ", name);
+		result->_declaration = std::format("float {}", name);
 		result->_uniform_declaration = result->_glsl_declaration = "float";
 		result->_alignment = 4;
 		return Ptr(result);
@@ -45,7 +45,7 @@ namespace types {
 		auto result = new ShaderResource(name, Type::Mat4);
 		result->_as_mat4 = mat;
 		result->_primitive_size = sizeof(mat);
-		result->_declaration = util::f("mat4 ", name);
+		result->_declaration = std::format("mat4 {}", name);
 		result->_uniform_declaration = result->_glsl_declaration = "mat4";
 		result->_alignment = 16;
 		return Ptr(result);
@@ -58,7 +58,7 @@ namespace types {
 		auto result = new ShaderResource(name, Type::Vec3);
 		result->_as_vec3 = vec;
 		result->_primitive_size = sizeof(vec);
-		result->_declaration = util::f("vec3 ", name);
+		result->_declaration = std::format("vec3 {}", name);
 		result->_uniform_declaration = result->_glsl_declaration = "vec3";
 		result->_alignment = 16;
 		return Ptr(result);
@@ -77,7 +77,7 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		auto result = new ShaderResource(name, Type::Texture);
 		result->_as_texture = texture;
 		result->_primitive_size = sizeof(uint32_t);
-		result->_declaration = util::f("sampler2D ", name);
+		result->_declaration = std::format("sampler2D {}", name);
 		result->_glsl_declaration = "sampler2D"; // reference to a list of textures
 		result->_uniform_declaration = "uint";
 		result->_alignment = 4;

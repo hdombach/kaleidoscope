@@ -33,7 +33,7 @@ namespace vulkan {
 		result->_mip_levels = 0;
 
 		if (!pixels) {
-			return BaseError(util::f("Problem loading image from file: ", url));
+			return BaseError(std::format("Problem loading image from file: {}", url));
 		}
 
 		auto staging_buffer = VkBuffer{};

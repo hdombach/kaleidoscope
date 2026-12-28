@@ -5,8 +5,6 @@
 #include <vulkan/vulkan_core.h>
 
 namespace vulkan {
-	using util::f;
-
 	const char *descriptor_type_str(VkDescriptorType const &t) {
 		switch (t) {
 			case VK_DESCRIPTOR_TYPE_SAMPLER:
@@ -63,7 +61,7 @@ namespace vulkan {
 			if (auto err = attachment.descriptor_binding().move_or(binding)) {
 				return Error(
 					ErrorType::SHADER_RESOURCE,
-					util::f("Could not resolve descriptor set layout for binding ", i),
+					std::format("Could not resolve descriptor set layout for binding {}", i),
 					err.value()
 				);
 			}
@@ -172,7 +170,7 @@ namespace vulkan {
 		{
 			size_t i = 0;
 			for (auto ds : set._descriptor_sets) {
-				Graphics::DEFAULT->set_debug_name(ds, util::f(debug_name, " #", std::to_string(i)));
+				Graphics::DEFAULT->set_debug_name(ds, std::format("{} #{}", debug_name, i));
 				i++;
 			}
 		}
@@ -185,7 +183,7 @@ namespace vulkan {
 				if (auto err = attachment.descriptor_write(i).move_or(write)) {
 					return Error(
 						ErrorType::SHADER_RESOURCE,
-						util::f("Could not resolve descriptor write for binding ", binding),
+						std::format("Could not resolve descriptor write for binding {}", binding),
 						err.value()
 					);
 				}

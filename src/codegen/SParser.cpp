@@ -128,11 +128,7 @@ namespace cg {
 		if (leaf.type() == CfgLeaf::Type::var) {
 			auto set = _cfg_ctx->get(leaf.var_name());
 			if (set == nullptr) {
-				auto msg = util::f(
-					"Variable ",
-					leaf.var_name(),
-					" used in grammar but not defined"
-				);
+				auto msg = std::format("Variable {} used in grammar but not defined", leaf.var_name());
 				return _set_failure(Error(ErrorType::INVALID_GRAMMAR, msg));
 			}
 			return _parse(tokens, i, *set);
@@ -158,12 +154,7 @@ namespace cg {
 			os << " didn't match: " << "\""
 				<< token.debug_str(tok_config) << "\"" << std::endl;
 
-			auto msg = util::f(
-				"Expected ",
-				leaf.str(tok_config),
-				" but got ",
-				token.debug_str(_cfg_ctx->tok_config())
-			);
+			auto msg = std::format("Expected {} but got {}", leaf.str(tok_config), token.debug_str(_cfg_ctx->tok_config()));
 			return _set_failure(Error(ErrorType::INVALID_PARSE, msg));
 		}
 	}

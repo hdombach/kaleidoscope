@@ -7,8 +7,6 @@
 #include "Uniforms.hpp"
 
 namespace vulkan {
-	using util::f;
-
 	types::Camera *Scene::CameraCast::operator()(std::unique_ptr<Node> &node) {
 		if (node == nullptr) return nullptr;
 		if (node->type() != Node::Type::Camera) return nullptr;
@@ -224,7 +222,7 @@ namespace vulkan {
 
 	util::Result<void, Error> Scene::remove_node(uint32_t id) {
 		if (!_nodes.contains(id)) {
-			return Error(ErrorType::INVALID_ARG, f("Invalid node id ", id));
+			return Error(ErrorType::INVALID_ARG, std::format("Invalid node id {}", id));
 		}
 
 		if (id == _root->id()) {
@@ -233,7 +231,7 @@ namespace vulkan {
 
 		for (auto child : *_nodes[id].get()) {
 			if (auto err = remove_node(child->id()).move_or()) {
-				return Error(ErrorType::MISC, f("Cannot remove node ", id), err.value());
+				return Error(ErrorType::MISC, std::format("Cannot remove node {}", id), *err);
 			}
 		}
 

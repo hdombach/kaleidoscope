@@ -63,7 +63,7 @@ namespace vulkan {
 		auto module = compiler.CompileGlslToSpv(code, kind, "codegen", options);
 
 		if (module.GetCompilationStatus() != shaderc_compilation_status_success) {
-			return Error(ErrorType::VULKAN, util::f("Shader compile error ", module.GetErrorMessage()));
+			return Error(ErrorType::VULKAN, std::format("Shader compile error {}", module.GetErrorMessage()));
 		}
 
 		auto srv_code = std::vector<uint32_t>{module.begin(), module.end()};

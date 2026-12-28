@@ -259,7 +259,7 @@ namespace cg::abs {
 		TableState const &r,
 		uint32_t t
 	) {
-		log_assert(t < _token_size, util::f(t, " is not a valid token"));
+		log_assert(t < _token_size, std::format("{} is not a valid token", t));
 		return row(r).begin()[t];
 	}
 
@@ -267,7 +267,7 @@ namespace cg::abs {
 		uint32_t state_id,
 		uint32_t t
 	) {
-		log_assert(t < _token_size, util::f(t, " is not a valid token"));
+		log_assert(t < _token_size, std::format("{} is not a valid token", t));
 		return row(state_id).begin()[t];
 	}
 

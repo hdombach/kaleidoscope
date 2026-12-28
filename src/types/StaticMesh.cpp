@@ -21,7 +21,7 @@ namespace types {
 		std::vector<vulkan::Vertex> vertices;
 
 		if (!tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, url.c_str())) {
-			return BaseError(util::f("Cannot load mesh ", url, ": ", warn, err));
+			return BaseError(std::format("Cannot load mesh {}: {}{}", url, warn, err));
 		}
 
 		std::unordered_map<vulkan::Vertex, uint32_t> uniqueVertices{};

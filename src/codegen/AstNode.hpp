@@ -227,6 +227,19 @@ inline std::ostream &operator<<(std::ostream &os, cg::AstNode const &node) {
 	return os;
 }
 
+template<>
+struct std::formatter<cg::AstNode> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::AstNode const &node, FormatContext &ctx) const {
+		return node.format_debug(ctx.out());
+	}
+};
+
 template<typename I>
 I cg::AstNode::format_pre_order(I i) const {
 	if (_type == Type::Leaf) {

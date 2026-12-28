@@ -428,7 +428,7 @@ namespace vulkan {
 
 	void InstancedPass::mesh_create(uint32_t id) {
 		auto &raw_mesh = _scene->resource_manager().meshes()[id];
-		log_assert(raw_mesh != nullptr, util::f("Mesh ", id, " does not exist"));
+		log_assert(raw_mesh != nullptr, std::format("Mesh {} does not exist", id));
 		if (auto mesh = InstancedPassMesh::create(raw_mesh.get(), *this)) {
 			log_trace() << "Adding/updating instance pass mesh handler " << mesh->id() << std::endl;
 			_meshes.insert(std::move(mesh.value()));
@@ -451,7 +451,7 @@ namespace vulkan {
 
 	void InstancedPass::node_create(uint32_t id) {
 		auto &raw_node = _scene->nodes()[id];
-		log_assert(raw_node != nullptr, util::f("Node ", id, " does not exist"));
+		log_assert(raw_node != nullptr, std::format("Node {} does not exist", id));
 		auto node = InstancedPassNode::create(*raw_node);
 		log_trace() << "Adding instanced pass node handler " << node.id() << std::endl;
 		_nodes.insert(std::move(node));
@@ -477,7 +477,7 @@ namespace vulkan {
 		auto &new_mesh = _meshes[raw_node->mesh().id()];
 		log_assert(
 			new_mesh.has_value(),
-			util::f("Mesh ", raw_node->mesh().id(), " is not known in the InstancedPass")
+			std::format("Mesh {} is not known in the InstancedPass", raw_node->mesh().id())
 		);
 
 		if (raw_node->mesh().id() != node.registered_mesh) {
@@ -508,9 +508,10 @@ namespace vulkan {
 		if (node.type() != Node::Type::Object) return;
 
 		auto &mesh = _meshes[node.mesh().id()];
-		log_assert(mesh.has_value(), util::f(
-			"Node ", id, " does not have a valid mesh ", node.mesh().id()
-		));
+		log_assert(
+			mesh.has_value(),
+			std::format("Node {} does not have a valid mesh {}", id, node.mesh().id())
+		);
 
 		mesh.remove_node(id);
 

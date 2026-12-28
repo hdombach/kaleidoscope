@@ -42,7 +42,7 @@ namespace serial {
 			} catch (std::exception const &e) {
 				return Error(
 					ErrorType::VALIDATE_ERROR,
-					util::f("Couldn't parse enumerator int: ", e.what())
+					std::format("Couldn't parse enumerator int: {}", e.what())
 				);
 			}
 		}
@@ -83,7 +83,7 @@ namespace serial {
 			if (auto err = VEnumerator::create(*c).move_or(en)) {
 				return Error(
 					ErrorType::VALIDATE_ERROR,
-					util::f("Couldn't validate enumerator of ", e._name),
+					std::format("Couldn't validate enumerator of {}", e._name),
 					err.value()
 				);
 			}
@@ -174,7 +174,7 @@ namespace serial {
 		for (auto f : node.children_with_cfg("bitfield-field")) {
 			VBFField field;
 			if (auto err = VBFField::create(*f, i).move_or(field)) {
-				return Error(ErrorType::VALIDATE_ERROR, util::f("Could not validate field of bitfield ", b._name), err.value());
+				return Error(ErrorType::VALIDATE_ERROR, std::format("Could not validate field of bitfield {}", b._name), err.value());
 			}
 			b._fields.push_back(field);
 			i++;
@@ -300,7 +300,7 @@ namespace serial {
 
 	std::string VFieldType::cpp_str() const {
 		if (_is_generic()) {
-			return util::f(_cpp_str_frag, "<", _enclosing_type->cpp_str(), ">");
+			return std::format("{}<{}>", _cpp_str_frag, _enclosing_type->cpp_str());
 		} else {
 			return _cpp_str_frag;
 		}
@@ -368,7 +368,7 @@ namespace serial {
 		auto n = f._name;
 
 		std::transform(n.begin(), n.end(), n.begin(), ::toupper);
-		f._idx_name = util::f(n, "_IDX");
+		f._idx_name = std::format("{}_IDX", n);
 
 		return std::move(f);
 	}
@@ -382,7 +382,7 @@ namespace serial {
 			{"name", _name},
 			{"idx_name", _idx_name},
 			{"idx", _idx},
-			{"set_trans_name", util::f("TSet_", _name)},
+			{"set_trans_name", std::format("TSet_{}", _name)},
 		};
 	}
 
@@ -461,7 +461,7 @@ namespace serial {
 			v.major = std::stoi(nums[1]->consumed_all());
 			v.minor = std::stoi(nums[2]->consumed_all());
 		} catch (std::exception const &e) {
-			return Error(ErrorType::INVALID_STATE, util::f("Couldn't parse version numbers: ", e.what()));
+			return Error(ErrorType::INVALID_STATE, std::format("Couldn't parse version number: {}", e.what()));
 		}
 
 		log_trace() << "Created version value " << v.vanity << "." << v.major << "." << v.minor << std::endl;
@@ -470,7 +470,7 @@ namespace serial {
 	}
 
 	std::string VVersionValue::namespace_str() const {
-		return util::f("v", vanity, "_", major, "_", minor);
+		return std::format("v{}_{}_{}", vanity, major, minor);
 	}
 
 	bool VVersionValue::operator<(VVersionValue const &other) const {
@@ -504,7 +504,7 @@ namespace serial {
 			if (child.cfg_rule() == "enum-decl") {
 				auto e = VEnum();
 				if (auto err = VEnum::create(child, filename).move_or(e)) {
-					return Error(ErrorType::VALIDATE_ERROR, util::f("Could not validate enum in version ", v->_value.namespace_str()), err.value());
+					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not validate enum in version {}", v->_value.namespace_str()), *err);
 				}
 				if (auto err = v->_check_identifier(e.name()).move_or()) {
 					return err.value();
@@ -513,7 +513,7 @@ namespace serial {
 			} else if (child.cfg_rule() == "bitfield-decl") {
 				auto b = VBitfield();
 				if (auto err = VBitfield::create(child, filename).move_or(b)) {
-					return Error(ErrorType::VALIDATE_ERROR, util::f("Could not validate bitfield in version ", v->_value.namespace_str()), err.value());
+					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not validate bitfield in version {}", v->_value.namespace_str()), *err);
 				}
 				if (auto err = v->_check_identifier(b.name()).move_or()) {
 					return err.value();
@@ -522,13 +522,13 @@ namespace serial {
 			} else if (child.cfg_rule() == "struct-def") {
 				auto s = VStructDef();
 				if (auto err = VStructDef::create(child, *v, filename).move_or(s)) {
-					return Error(ErrorType::VALIDATE_ERROR, util::f("Could not validate struct-def in version ", v->_value.namespace_str()), err.value());
+					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not validate struct-def in version {}", v->_value.namespace_str()), *err);
 				}
 				v->_structs[s.name()] = s;
 			} else if (child.cfg_rule() == "document-def") {
 				auto s = VStructDef();
 				if (auto err = VStructDef::create(child, *v, filename).move_or(s)) {
-					return Error(ErrorType::VALIDATE_ERROR, util::f("Could not validate document-def in version ", v->_value.namespace_str()), err.value());
+					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not valdiate document-def in version {}", v->_value.namespace_str()), *err);
 				}
 				v->_structs[s.name()] = s;
 			}
@@ -580,13 +580,13 @@ namespace serial {
 		if (_enums.contains(name)) {
 			return Error(
 				ErrorType::VALIDATE_ERROR,
-				util::f(name, " is already defined for the current version"),
+				std::format("{} is already defined for the current version", name),
 				floc
 			);
 		} else if (_bitfields.contains(name)) {
 			return Error(
 				ErrorType::VALIDATE_ERROR,
-				util::f(name, " is already defined for the current version"),
+				std::format("{} is already defined for the current version", name),
 				floc
 			);
 		}
@@ -665,7 +665,7 @@ namespace serial {
 				}
 				auto str = std::string();
 				if (auto err = util::unescape_str(child.consumed_all()).move_or(str)) {
-					return Error(ErrorType::PARSE_ERROR, util::f("Could not evaluate string: ", child.consumed_all()), err.value());
+					return Error(ErrorType::PARSE_ERROR, std::format("Could not evaluate strings: {}", child.consumed_all()), *err);
 				}
 				_includes.push_back(str);
 			} else if (child.cfg_rule() == "version-decl") {
@@ -687,8 +687,8 @@ namespace serial {
 		auto versions = cg::TemplList();
 
 		auto filepath = std::filesystem::path(filename);
-		auto source_path = util::f(filepath.stem().c_str(), ".cpp");
-		auto header_path = util::f(filepath.stem().c_str(), ".hpp");
+		auto source_path = std::format("{}.cpp", filepath.stem().c_str());
+		auto header_path = std::format("{}.hpp", filepath.stem().c_str());
 
 		for (auto &[name, v] : _versions) {
 			versions.push_back(v->templ_obj(filename));

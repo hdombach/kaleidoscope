@@ -164,12 +164,10 @@ namespace cg {
 			std::string const &content() const { return _content; }
 
 			std::string str() const {
-				return util::f(
-					"(",
+				return std::format(
+					"({} {:?})",
 					TEMPL_TOK_CONFIG.name_table[int(_type)],
-					" \"",
-					util::escape_str(_content),
-					"\")"
+					_content
 				);
 			}
 
@@ -193,9 +191,11 @@ namespace cg {
 		auto s = std::min(tokens.size(), test_tokens.size());
 		for (size_t i = 0; i < s; i++) {
 			if (tokens[i] != test_tokens[i]) {
-				msgs.push_back(util::f(
-					"Mismatch at index ", i, ": ", tokens[i].debug_str(TEMPL_TOK_CONFIG),
-					" != ", test_tokens[i].str()
+				msgs.push_back(std::format(
+					"Mismatch at index {}: {} != {}",
+					i,
+					tokens[i].debug_str(TEMPL_TOK_CONFIG),
+					test_tokens[i].str()
 				));
 				break;
 			}

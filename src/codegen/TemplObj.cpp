@@ -6,8 +6,6 @@
 #include "util/format.hpp"
 #include "util/result.hpp"
 
-using util::f;
-
 //https://en.cppreference.com/w/cpp/utility/variant/visit2
 template<class... Ts>
 struct Overloaded : Ts... { using Ts::operator()...; };
@@ -98,7 +96,7 @@ namespace cg {
 		if (type == Type::Integer) {
 			return {+val->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operation + ", val->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation + ", val->type_str()));
 		}
 	}
 
@@ -107,7 +105,7 @@ namespace cg {
 		if (type == Type::Integer) {
 			return {-val->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operationr - ", val->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation - {}", val->type_str()));
 		}
 	}
 
@@ -116,7 +114,7 @@ namespace cg {
 		if (type == Type::Boolean) {
 			return {!val->boolean().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operation !", val->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation !", val->type_str()));
 		}
 	}
 
@@ -124,7 +122,7 @@ namespace cg {
 		auto ltype = lhs->type();
 		auto rtype = rhs->type();
 		if (ltype != rtype || ltype != Type::Integer) {
-			return Error(ErrorType::RUNTIME_CG, f("invalid operation ", lhs->type_str(), " * ", rhs->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation {} * {}", lhs->type_str(), rhs->type_str()));
 		}
 		return {lhs->integer().value() * rhs->integer().value()};
 	}
@@ -133,7 +131,7 @@ namespace cg {
 		auto ltype = lhs->type();
 		auto rtype = rhs->type();
 		if (ltype != rtype || ltype != Type::Integer) {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operation ", lhs->type_str(), " / ", rhs->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation {} / {}", lhs->type_str(), rhs->type_str()));
 		}
 		return {lhs->integer().value() / rhs->integer().value()};
 	}
@@ -142,7 +140,7 @@ namespace cg {
 		auto ltype = lhs->type();
 		auto rtype = rhs->type();
 		if (ltype != rtype || ltype != Type::Integer) {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operationr ", lhs->type_str(), " % ", rhs->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation {} % {}", lhs->type_str(), rhs->type_str()));
 		}
 		return {lhs->integer().value() % rhs->integer().value()};
 	}
@@ -158,7 +156,7 @@ namespace cg {
 		} else if (ltype == Type::String) {
 			return {lhs->str().value() + rhs->str().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Invalid operation ", lhs->type_str(), " + ", rhs->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation {} + {}", lhs->type_str(), rhs->type_str()));
 		}
 	}
 
@@ -171,7 +169,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {lhs->integer().value() - rhs->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", lhs->type_str(), " - ", rhs->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} - {}", lhs->type_str(), rhs->type_str()));
 		}
 	}
 
@@ -184,7 +182,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {l->integer().value() > r->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Canot do operator ", l->type_str(), " > ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} > {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -197,7 +195,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {l->integer().value() >= r->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " >= ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} >= {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -210,7 +208,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {l->integer().value() < r->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " < ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} < {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -223,7 +221,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {l->integer().value() <= r->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " <= ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} <= {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -238,7 +236,7 @@ namespace cg {
 		} else if (ltype == Type::String) {
 			return {l->str(false).value() == r->str(false).value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " == ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} == {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -251,7 +249,7 @@ namespace cg {
 		if (ltype == Type::Integer) {
 			return {l->integer().value() != r->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " != ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} != {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -264,7 +262,7 @@ namespace cg {
 		if (ltype == Type::Boolean) {
 			return {l->boolean().value() && r->boolean().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " && ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} && []", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -277,7 +275,7 @@ namespace cg {
 		if (ltype == Type::Boolean) {
 			return {l->boolean().value() || r->boolean().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, f("Cannot do operator ", l->type_str(), " || ", r->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Cannot do operator {} || {}", l->type_str(), r->type_str()));
 		}
 	}
 
@@ -384,12 +382,12 @@ namespace cg {
 		if (type() == Type::Dict) {
 			if (dict()->contains(name)) { return dict()->at(name);
 			} else {
-				return Error(ErrorType::RUNTIME_CG, f("Property ", name, " not found."));
+				return Error(ErrorType::RUNTIME_CG, std::format("Property {} not found", name));
 			}
 		} else {
 			return Error(
 				ErrorType::RUNTIME_CG,
-				f("Default property ", name, " does not exist for type ", type_str()),
+				std::format("Default property {} does not exist for type {}", name, type_str()),
 				location({})
 			);
 		}
@@ -425,7 +423,7 @@ namespace cg {
 			if ((e == element)->boolean().value()) return {i};
 			i++;
 		}
-		return Error(ErrorType::RUNTIME_CG, f("Element ", element.str().value(), " not found in list"));
+		return Error(ErrorType::RUNTIME_CG, std::format("Element {} not found in list", element.str().value()));
 	}
 
 	TemplDict *TemplObj::_list_builtins() {

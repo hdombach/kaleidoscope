@@ -148,7 +148,7 @@ namespace vulkan {
 			default:
 				return Error(
 					ErrorType::SHADER_RESOURCE,
-					util::f("Color blend attachment state is not known for image format ", _image->format())
+					std::format("Color blend attachment state is not known for image format {}", static_cast<uint32_t>(_image->format()))
 				);
 		}
 
