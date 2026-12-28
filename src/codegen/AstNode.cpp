@@ -148,7 +148,7 @@ namespace cg {
 				return &child;
 			}
 		}
-		return Error(ErrorType::MISSING_AST_NODE, util::f("AstNode ", str(), " does not contain child with name \"", name, "\""));
+		return Error(ErrorType::MISSING_AST_NODE, std::format("AstNode {} does not contain child with name \"{}\"", *this, name));
 	}
 
 	std::vector<AstNode*> AstNode::children_with_cfg(std::string const &name) const {
@@ -177,7 +177,7 @@ namespace cg {
 				return &child;
 			}
 		}
-		return Error(ErrorType::MISSING_AST_NODE, util::f("AstNode ", str(), " does not contain child with type ", type));
+		return Error(ErrorType::MISSING_AST_NODE, std::format("AstNode {} does not contain child with type {}", *this, type));
 	}
 
 	Token const &AstNode::tok() const {

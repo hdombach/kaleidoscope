@@ -47,7 +47,7 @@ namespace util {
 		result.insert(0, "1\t");
 		while (result[i]) {
 			if (result[i] == '\n') {
-				result.insert(i+1, f(line, "\t"));
+				std::format_to(std::inserter(result, result.begin()+i+1), "{}\t", line);
 				line++;
 			}
 			i++;
@@ -149,7 +149,7 @@ namespace util {
 						s += '\n';
 						break;
 					default:
-						return BaseError(util::f("Unknown string escape sequence: \\", *c));
+						return BaseError(std::format("Unknown string escape sequence: \\{}", *c));
 				}
 			} else {
 				s += *c;
@@ -214,12 +214,10 @@ namespace util {
 		} else {
 			i = i - length;
 		}
-		return util::f(
-			"\"",
+		return std::format(
+			"{:?} != {:?}",
 			abbrev({lhs.begin() + i, lhs.end()}, length),
-			"\" != \"",
-			abbrev({rhs.begin() + i, rhs.end()}, length),
-			"\""
+			abbrev({rhs.begin() + i, rhs.end()}, length)
 		);
 	}
 

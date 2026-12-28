@@ -115,7 +115,7 @@ namespace types {
 
 	util::Result<void, ResourceManager::Error> ResourceManager::rename_texture(uint32_t id, const std::string &name) {
 		if (get_texture(name)) {
-			return Error(ErrorType::DUPLICATE_ENTRY, util::f("Duplicate texture name ", name));
+			return Error(ErrorType::DUPLICATE_ENTRY, std::format("Duplicate texture name {}", name));
 		}
 		get_texture(id)->set_name(name);
 		return {};
@@ -230,7 +230,7 @@ namespace types {
 			const std::string &name)
 	{
 		if (get_mesh(name)) {
-			return Error(ErrorType::DUPLICATE_ENTRY, util::f("Mesh ", name, " already exists"));
+			return Error(ErrorType::DUPLICATE_ENTRY, std::format("Mesh {} already exists", name));
 		}
 		get_mesh(id)->set_name(name);
 		return {};
@@ -333,7 +333,7 @@ namespace types {
 
 	util::Result<void, ResourceManager::Error> ResourceManager::rename_material(uint32_t id, const std::string &name) {
 		if (get_material(name)) {
-			return Error(ErrorType::DUPLICATE_ENTRY, util::f("Mesh with name ", name, " already exists"));
+			return Error(ErrorType::DUPLICATE_ENTRY, std::format("Mesh with name {} already exists", name));
 		}
 		get_material(id)->set_name(name);
 		return {};
@@ -365,7 +365,7 @@ namespace types {
 			std::unique_ptr<Mesh> &&mesh)
 	{
 		if (has_mesh(mesh->name())) {
-			return Error(ErrorType::DUPLICATE_ENTRY, util::f("Mesh with name ", mesh->name(), " already exists"));
+			return Error(ErrorType::DUPLICATE_ENTRY, std::format("Mesh with name {} already exists", mesh->name()));
 		}
 		auto id = mesh->id();
 		_meshes.insert(std::move(mesh));
@@ -381,7 +381,7 @@ namespace types {
 			std::unique_ptr<types::Material> &&material)
 	{
 		if (has_material(name)) {
-			return Error(ErrorType::DUPLICATE_ENTRY, util::f("Material with name ", material->name(), " already exists"));
+			return Error(ErrorType::DUPLICATE_ENTRY, std::format("Material with name {} already exists", material->name()));
 		}
 		auto id = material->id();
 		material->set_name(name);

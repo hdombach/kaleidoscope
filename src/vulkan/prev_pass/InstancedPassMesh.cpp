@@ -136,7 +136,7 @@ namespace vulkan {
 
 	void InstancedPassMesh::remove_node(uint32_t id) {
 		auto count = std::erase_if(_nodes, [id](NodeVImpl &n) {return n.node_id == id;});
-		log_assert(count == 1, util::f("Only 1 node with id ", id, " should exist"));
+		log_assert(count == 1, std::format("Only 1 node with id {} should exist", id));
 		if (auto err = _create_node_buffer().move_or()) {
 			log_error() << "Couldn't create internal node buffer after remove a node for the instanced pass.\n" << err.value() << std::endl;
 		}
@@ -149,7 +149,7 @@ namespace vulkan {
 				vnode = &n;
 			}
 		}
-		log_assert(vnode, util::f("NodeVImpl ", node.id(), " does not exist"));
+		log_assert(vnode, std::format("NodeVImpl {} does not exist", node.id()));
 
 		*vnode = NodeVImpl(node);
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <cstdint>
 #include <source_location>
 #include <string>
@@ -65,7 +66,27 @@ inline bool operator>(util::FileLocation const &lhs, util::FileLocation const &r
 	}
 }
 
+template<>
+struct std::formatter<util::FileLocation> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(util::FileLocation const &loc, FormatContext &ctx) const {
+		return std::format_to(
+			ctx.out(),
+			"{}({}:{})",
+			std::filesystem::path(loc.file_name).filename().c_str(),
+			loc.line,
+			loc.column
+		);
+	}
+};
+
 inline std::ostream &operator<<(std::ostream &os, util::FileLocation const &file) {
-	file.debug(os);
+	std::format_to(std::ostreambuf_iterator<char>(os), "{}", file);
 	return os;
 }
+

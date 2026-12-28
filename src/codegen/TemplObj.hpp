@@ -208,7 +208,7 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() != 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects ", arg_index, "arguments"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects {} arguments", arg_index));
 			}
 			return func();
 		};
@@ -221,10 +221,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::String) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Functino expects arg at index ", arg_index, " to be a string"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be a string", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -240,10 +240,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::List) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects arg at index ", arg_index, " to be a list"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be a list", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -259,10 +259,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::Dict) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects arg at index ", arg_index, " to be a dictionary"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be a dictionary", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -279,10 +279,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::Boolean) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects arg at index ", arg_index, " to be a bool"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be a bool", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -298,10 +298,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::Integer) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects arg at index ", arg_index, " to be int"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be an int", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -317,10 +317,10 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			if (l[0].type() != TemplObj::Type::Func) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function expects arg at index ", arg_index, " to be a function"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function expects arg at index {} to be a function", arg_index));
 			}
 
 			auto small_l = TemplList(l.begin()+1, l.end());
@@ -336,7 +336,7 @@ namespace cg {
 	) {
 		return [func, arg_index](TemplList l) -> TemplFuncRes {
 			if (l.size() == 0) {
-				return Error(ErrorType::RUNTIME_CG, util::f("Function requires more than ", arg_index, " args"));
+				return Error(ErrorType::RUNTIME_CG, std::format("Function requires more than {} args", arg_index));
 			}
 			auto small_l = TemplList(l.begin()+1, l.end());
 			auto small_func = [func, l](Rest...rest){ return func(l[0], rest...); };

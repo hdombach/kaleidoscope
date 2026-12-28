@@ -37,7 +37,7 @@ namespace cg {
 			Parser &parser() { return *_parser; }
 
 			util::Result<size_t, cg::Error> match(std::string const &str) {
-				auto filename = util::f("gen/test-output-", _variant, "-", _count++, ".gv");
+				auto filename = std::format("gen/test-output-{}-{}.gv", _variant, _count++);
 				return _parser->match(util::StringRef(str.c_str(), filename.c_str()), _parser_ctx.tok_config());
 			}
 
@@ -45,7 +45,7 @@ namespace cg {
 				std::string const &src,
 				std::string const &expected
 			) {
-				auto filename = util::f("gen/test-output-", _count++, ".gv");
+				auto filename = std::format("gen/test-output-{}.gv", _count++);
 				AstNode *node;
 				if (auto err = _parser->parse(util::StringRef(src.c_str(), filename.c_str()), _parser_ctx).move_or(node)) {
 					_test.fail("Could not parse provided expression", err.value());
@@ -70,9 +70,9 @@ namespace cg {
 				std::string const &src,
 				cg::ErrorType type
 			) {
-				auto filename = util::f("gen/test-output-", _variant, "-", _count++);
+				auto filename = std::format("gen/test-output-{}-{}", _variant, _count++);
 				if (auto res = _parser->parse(util::StringRef(src.c_str(), filename.c_str()), _parser_ctx)) {
-					_test.fail(util::f("Expecting parse to fail with ", Error::type_str(type)));
+					_test.fail(std::format("Expecting parse to fail with {}", Error::type_str(type)));
 				} else {
 					_test.expect_eq(type, res.error().type());
 				}

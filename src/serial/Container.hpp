@@ -32,7 +32,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, util::f("Expecting object of type Vector but got ", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type Vector buf got ", obj.type_str()));
 						Vector<T> &vobj = obj;
 
 						vobj._ignore_start();
@@ -61,7 +61,7 @@ namespace serial {
 					Ptr apply(Object &obj) {
 						log_assert(
 							obj.type_id() == TYPE_ID,
-							util::f("Expecting object of type  Vector but got ", obj.type_str())
+							std::format("Expecting object of type Vector but got {}", obj.type_str())
 						);
 						Vector<T> &vobj = obj;
 
@@ -178,7 +178,7 @@ namespace serial {
 			}
 
 			void remove(size_t idx) {
-				log_assert(idx >= 0 && idx < _v.size(), util::f("Remove idx ", idx, " is not within bounds"));
+				log_assert(idx >= 0 && idx < _v.size(), std::format("Remove idx {} is not within bounds", idx));
 
 				_implicit_start();
 				_add_transaction(TInsert::create(idx, std::move(_v[idx])));
@@ -187,7 +187,7 @@ namespace serial {
 			}
 
 			void insert(size_t idx, T &&value) {
-				log_assert(idx >= 0 && idx <= _v.size(), util::f("Insert idx ", idx, " is not within the bounds"));
+				log_assert(idx >= 0 && idx <= _v.size(), std::format("Insert idx {} is not within bounds", idx));
 
 				_implicit_start();
 				_add_transaction(TRemove::create(idx));
@@ -213,7 +213,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, util::f("Expecting object of type UIDList but got ", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type UIDList but got {}", obj.type_str()));
 
 						UIDList<T> &cast_obj = obj;
 
@@ -238,7 +238,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, util::f("Expecting object of type UIDList but got ", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type UIDList but got {}", obj.type_str()));
 						UIDList<T> &cast_obj = obj;
 
 						auto id = Container::IdTrait()(_value);

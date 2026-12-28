@@ -90,11 +90,11 @@ namespace cg {
 				for (auto &leaf : rule.leaves()) {
 					if (leaf.type() == CfgLeaf::Type::var) {
 						if (!_cfg_map.contains(leaf.var_name())) {
-							return Error(ErrorType::INTERNAL, util::f("Variable name ", leaf.var_name(), " does not exist."));
+							return Error(ErrorType::INTERNAL, std::format("Variable name {} does not exist", leaf.var_name()));
 						}
 					} else if (leaf.type() == CfgLeaf::Type::empty) {
 						if (rule.leaves().size() != 1) {
-							return Error(ErrorType::INTERNAL, util::f("The empty leaf must be in it's own rule:\n", set.str(*_tok_config, true)));
+							return Error(ErrorType::INTERNAL, std::format("The empty leaf must be in it's own rule:\n{}", set.str(*_tok_config, true)));
 						}
 					}
 				}
@@ -226,7 +226,7 @@ namespace cg {
 
 
 						// Create the new rule
-						auto name = util::f("_", set.name(), "_cls_", rule_idx);
+						auto name = std::format("_{}_cls_{}", set.name(), rule_idx);
 
 						// Add rule that appends the rest
 						_add_rule_set(name, true);

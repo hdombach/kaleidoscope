@@ -247,7 +247,7 @@ namespace cg {
 		}
 		auto t = TemplGen();
 		std::ofstream file("gen/templgen.gv");
-		auto label = util::f("Graph for file: ", filename);
+		auto label = std::format("Graph for file {}", filename);
 
 		AstNode *node;
 		if (auto err = _parser->parse({str.c_str(), filename.c_str()}, t._parser_result).move_or(node)) {
@@ -319,7 +319,7 @@ namespace cg {
 		} else if (node.cfg_rule() == "sfrag_endfor") {
 			return {""};
 		}
-		return Error(ErrorType::INTERNAL, util::f("Unimplimented AstNode type: ", std::string(node.cfg_rule())));
+		return Error(ErrorType::INTERNAL, std::format("Unimplimented AstNode type: {}", node.cfg_rule()));
 	}
 
 	void TemplGen::_trim_padding() {
@@ -586,11 +586,7 @@ namespace cg {
 		macro_name = ident->tok().content();
 
 		if (args.contains(macro_name)) {
-			return Error(ErrorType::SEMANTIC, util::f(
-				"Cannot create macro with name ",
-				macro_name,
-				" because identifier already exists."
-			));
+			return Error(ErrorType::SEMANTIC, std::format("Cannot create macro with name {} because identifier already exists.", macro_name));
 		}
 
 		auto macro_args = std::vector<std::tuple<std::string, TemplObj>>();
@@ -615,14 +611,11 @@ namespace cg {
 		TemplFunc func = [this, macro_args, args, macro_name, lines](TemplList l) -> TemplFuncRes {
 			auto local_args = args;
 			if (macro_args.size() < l.size()) {
-				return Error(ErrorType::SEMANTIC, util::f(
-					"Too many arguments provided to macro ",
+				return Error(ErrorType::SEMANTIC, std::format(
+					"Too many arguments provided to macro {}. {} args expected, {} args received.",
 					macro_name,
-					". ",
 					macro_args.size(),
-					" expected, ",
-					l.size(),
-					" received."
+					l.size()
 				));
 			}
 			size_t i = 0;
@@ -632,10 +625,7 @@ namespace cg {
 					local_args[arg_name] = l[i];
 				} else {
 					if (arg_value.type() == TemplObj::Type::None) {
-						return Error(ErrorType::SEMANTIC, util::f(
-							"Not enough arguments passed to macro:",
-							macro_name
-						));
+						return Error(ErrorType::SEMANTIC, std::format("Not enough arguments passed to macro: {}", macro_name));
 					} else {
 						local_args[arg_name] = arg_value;
 					}
@@ -672,7 +662,7 @@ namespace cg {
 		}
 		auto include_src = util::readEnvFile(filename);
 		if (auto err = _parser->parse({include_src.c_str(), filename.c_str()}, _parser_result).move_or(included_node)) {
-			return Error(ErrorType::MISC, util::f("Error in included file ", filename), err.value());
+			return Error(ErrorType::MISC, std::format("Error in included file {}", filename), *err);
 		}
 		included_node->compress(_parser->cfg().prim_names());
 
@@ -723,7 +713,7 @@ namespace cg {
 		} else if (name == "exp_filter") {
 			return _eval_filter(node, args);
 		} else {
-			return Error(ErrorType::INTERNAL, util::f("Unimplimented AstNode type ", node.cfg_rule()));
+			return Error(ErrorType::INTERNAL, std::format("Unimplimented AstNode type {}", node.cfg_rule()));
 		}
 	}
 
@@ -752,12 +742,12 @@ namespace cg {
 				} else if (child.tok().type() == int(T::StrConst)) {
 					return _eval_exp_str(child, args);
 				} else {
-					return Error(ErrorType::INTERNAL, util::f("Unknown node passed to _eval_exp_sing: ", child.str()));
+					return Error(ErrorType::INTERNAL, std::format("Unknown node passed to _eval_exp_sing: {}", child));
 				}
 			} else if (name == "exp") {
 				return _eval(child, args);
 			} else {
-				return Error(ErrorType::INTERNAL, util::f("Unknown node passed to _eval_exp_sing: ", child.str()));
+				return Error(ErrorType::INTERNAL, std::format("Unknown node passed to _eval_exp_sing: {}", child));
 			}
 		}
 		return Error(ErrorType::INTERNAL, "exp_sing is an empty node");
@@ -769,7 +759,7 @@ namespace cg {
 	) {
 		auto name = node.tok().content();
 		if (args.count(name) == 0) {
-			return Error(ErrorType::SEMANTIC, util::f("Unknown identifier \"", name, "\" ", node.location()));
+			return Error(ErrorType::SEMANTIC, std::format("Unknown identifier \"{}\" {}", name, node.location()));
 		}
 		return args.at(name).dup().set_location(node.location());
 	}
@@ -794,7 +784,7 @@ namespace cg {
 	) {
 		auto str = std::string();
 		if (auto err = util::unescape_str(node.consumed_all()).move_or(str)) {
-			return Error(ErrorType::INVALID_PARSE, util::f("Could not properly evaluate string: ", node.consumed_all()), err.value());
+			return Error(ErrorType::INVALID_PARSE, std::format("Could not properly evaluate string: {}", node.consumed_all()), *err);
 		}
 		return TemplObj(str).set_location(node.location());
 	}
@@ -831,7 +821,7 @@ namespace cg {
 					return Error(ErrorType::MISC, "Could not call function.", err.value());
 				}
 			} else {
-				return Error(ErrorType::INTERNAL, util::f("Unrecognized cfg node: ", child.cfg_rule()));
+				return Error(ErrorType::INTERNAL, std::format("Unrecognized cfg node: {}", child.cfg_rule()));
 			}
 		}
 		return res;
@@ -899,7 +889,7 @@ namespace cg {
 				} else if (name == "exp_log_not") {
 					return !_eval(*exp2, args);
 				} else {
-					return Error(ErrorType::ASSERT, util::f("Unknown child in _eval_exp2: ", name));
+					return Error(ErrorType::ASSERT, std::format("Unknown child in _eval_exp2: ", name));
 				}
 		}
 		}
@@ -939,7 +929,7 @@ namespace cg {
 				} else if (name == "exp_mod") {
 					res = res % _eval(*exp2_node, args);
 				} else {
-					return Error(ErrorType::MISC, util::f("Unknown child in _eval_exp3: ", name));
+					return Error(ErrorType::MISC, std::format("Unknown child in _eval_exp3: {}", name));
 				}
 			}
 		}
@@ -976,7 +966,7 @@ namespace cg {
 			} else if (name == "exp_sub") {
 				res = res - _eval(*exp3_node, args);
 			} else {
-				return Error(ErrorType::INTERNAL, util::f("Unknown child in _eval_exp4: ", name));
+				return Error(ErrorType::INTERNAL, std::format("Unknown child in _eval_exp4: {}", name));
 			}
 		}
 		return res;
@@ -1015,7 +1005,7 @@ namespace cg {
 			} else if (name == "exp_comp_le") {
 				res = res <= _eval(*exp4_node, args);
 			} else {
-				return Error(ErrorType::INTERNAL, util::f("Unknown child in _eval_exp6: ", name));
+				return Error(ErrorType::INTERNAL, std::format("Unknown child in _eval_exp6: {}", name));
 			}
 		}
 		return res;
@@ -1051,7 +1041,7 @@ namespace cg {
 			} else if (name == "exp_comp_neq") {
 				res = res != _eval(*exp6_node, args);
 			} else {
-				return Error(ErrorType::ASSERT, util::f("Unknown child in _eval_exp7: ", name));
+				return Error(ErrorType::ASSERT, std::format("Unknown child in _eval_exp7: {}", name));
 			}
 		}
 		return res;
@@ -1083,7 +1073,7 @@ namespace cg {
 			if (name == "exp_log_and") {
 				res = res && _eval(*exp7_node, args);
 			} else {
-				return Error(ErrorType::ASSERT, util::f("Unknown child in _eval_exp11", name));
+				return Error(ErrorType::ASSERT, std::format("Unknown child in _eval_exp11: {}", name));
 			}
 		}
 		return res;
@@ -1117,7 +1107,7 @@ namespace cg {
 				res = res || _eval(*temp_exp_node, args);
 			} else {
 				if (name.empty()) name = child.tok().debug_str(*_tok_config);
-				return Error(ErrorType::ASSERT, util::f("Unknown child in _eval_exp12: ", name));
+				return Error(ErrorType::ASSERT, std::format("Unknown child in _eval_exp12: {}", name));
 			}
 		}
 		return res;
@@ -1145,7 +1135,7 @@ namespace cg {
 			if (auto r = _eval_exp_call(filter_func, *call.value(), l_args)) {
 				return r;
 			} else {
-				return Error(ErrorType::RUNTIME_CG, util::f("Could not call filter: '", node.str_src(), "'"), r.error());
+				return Error(ErrorType::RUNTIME_CG, std::format("Could not call filter: '{}'", node.str_src()), r.error());
 			}
 		} else {
 			auto call_args = TemplList();
@@ -1193,7 +1183,7 @@ namespace cg {
 		if (args.contains(name)) {
 			return Error(
 				ErrorType::SEMANTIC,
-				util::f("Cannot pass in arg with name ", name, " because it is a builting identifier")
+				std::format("Cannot pass in arg with name {} because it is a builtin identifier", name)
 			);
 		} else {
 			args[name] = func;
@@ -1231,7 +1221,7 @@ namespace cg {
 	}
 	TemplFuncRes _builtin_indent(TemplList args) {
 		if (args.size() < 1 || args.size() > 4) {
-			return Error(ErrorType::RUNTIME_CG, util::f(args.size(), " is not a valid count for filter."));
+			return Error(ErrorType::RUNTIME_CG, std::format("{} is not a valid count for filter.", args.size()));
 		}
 		auto r = std::string();
 		auto str = args[0].str().value();

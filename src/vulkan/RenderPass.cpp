@@ -56,7 +56,7 @@ namespace vulkan {
 			if (auto err = attachment.attachment_description().move_or(description)) {
 				return Error(
 					ErrorType::SHADER_RESOURCE,
-					util::f("Could not resolve attachment description for framebuffer ", i),
+					std::format("Could not resolve attachment description for framebuffer {}", i),
 					err.value()
 				);
 			}
@@ -165,7 +165,7 @@ namespace vulkan {
 		if (_frame_attachments.size() != attachments.size()) {
 			return Error(
 				ErrorType::INVALID_ARG,
-				util::f("Frame attachment size does not match. (", _frame_attachments.size(), " != ", attachments.size(), ")")
+				std::format("Frame attachment size does not match. ({} != {})", _frame_attachments.size(), attachments.size())
 			);
 		}
 
@@ -173,7 +173,7 @@ namespace vulkan {
 			if (_frame_attachments[i].depth() != attachments[i].depth()) {
 				return Error(
 					ErrorType::INVALID_ARG,
-					util::f("Attachment ", i, " has different depth settings.")
+					std::format("Attachment {} has different depth settings", i)
 				);
 			}
 		}
@@ -191,7 +191,7 @@ namespace vulkan {
 		int i = 0;
 		for (auto &attachment : _frame_attachments) {
 			if (attachment.image_view() == nullptr) {
-				return Error(ErrorType::INVALID_ARG, util::f("Cannot pass in a null image_view for attachment ", i, "."));
+				return Error(ErrorType::INVALID_ARG, std::format("Cannot pass in a null image_view for attachment {}.", i));
 			}
 			frame_images.push_back(attachment.image_view());
 			i++;

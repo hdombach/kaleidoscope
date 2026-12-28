@@ -32,7 +32,7 @@ namespace vulkan {
 			case VK_FORMAT_R8G8_SRGB:
 				return "VK_FORMAT_R8G8_SRGB";
 			default:
-				return util::f("UNKNOWN(", static_cast<uint32_t>(format), ")");
+				return std::format("UNKNOWN({})", static_cast<uint32_t>(format));
 		}
 	}
 

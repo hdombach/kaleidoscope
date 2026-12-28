@@ -40,7 +40,7 @@ namespace util {
 				return {full_path};
 			}
 		}
-		return BaseError(util::f("File ", filename, " doesn't exist"));
+		return BaseError(std::format("File {} doesn't exist", filename));
 	}
 
 	std::string readFile(std::ifstream &file) {

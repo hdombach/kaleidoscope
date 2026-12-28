@@ -1,5 +1,7 @@
 #include "{{header_path}}"
 
+#include <format>
+
 namespace serial {
 	{% for version in versions %}
 	namespace {{version.namespace_str}} {
@@ -47,7 +49,7 @@ namespace serial {
 		Transaction::Ptr {{s.name}}::{{f.set_trans_name}}::apply(Object &obj) {
 			log_assert(
 				obj.type_id() == TYPE_ID,
-				util::f("Expecting object of type {{f.type_str}} but got ", obj.type_str())
+				std::format("Expecting object of type {{f.type_str}} but got {}", obj.type_str())
 			);
 
 			{{s.name}} &cast_obj = static_cast<{{s.name}}&>(obj);

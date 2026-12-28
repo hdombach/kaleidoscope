@@ -98,7 +98,7 @@ namespace vulkan {
 			if (auto err = attachemnt.blend_attachment_state().move_or(blend_attachments.back())) {
 				return Error(
 					ErrorType::MISC,
-					util::f("Could not resolve blend attachment for frame attachment ", i),
+					std::format("Could not resolve blend attachment for frame attachment {}", i),
 					err.value()
 				);
 			}

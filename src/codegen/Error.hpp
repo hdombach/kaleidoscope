@@ -27,6 +27,18 @@ namespace cg {
 template<>
 const char *cg::Error::type_str(cg::ErrorType t);
 
+template<>
+struct std::formatter<cg::ErrorType> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::ErrorType type, FormatContext &ctx) const {
+		return std::format_to(ctx.out(), "{}", cg::Error::type_str(type));
+	}
+};
 
 #define CG_ASSERT(stm, msg) \
 if (!(stm)) {\
