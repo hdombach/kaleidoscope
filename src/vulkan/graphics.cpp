@@ -289,9 +289,7 @@ namespace vulkan {
 		extensions.push_back("VK_KHR_get_physical_device_properties2");
 		createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
 		createInfo.ppEnabledExtensionNames = extensions.data();
-		for (auto &extension : extensions) {
-			log_debug() << "Extension: " << extension << std::endl;
-		}
+		log_debug("extensions: {}", extensions);
 
 		// Should be enabled for macos
 		// TODO: smarter lookup
@@ -972,9 +970,9 @@ namespace vulkan {
 	) {
 
 		if (messageSeverity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
-			log_error() << pCallbackData->pMessage << std::endl;
+			log_error("{}", pCallbackData->pMessage);
 		} else {
-			log_warning() << pCallbackData->pMessage << std::endl;
+			log_warning("{}", pCallbackData->pMessage);
 		}
 
 		// Documentation says to always return false
