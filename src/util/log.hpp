@@ -6,6 +6,7 @@
 #include <source_location>
 
 #include "FileLocation.hpp"
+#include "format.hpp"
 
 #define DEFAULT_LOG_INFO true
 #define DEFAULT_LOG_WARNING true
@@ -38,7 +39,28 @@ namespace util {
 		[[maybe_unused]] static const char *WHILE    = "\033[37m";
 	}
 
+	template<typename ...Args>
+	struct LogImplicitCtx {
+		consteval LogImplicitCtx(
+			const char *fmt,
+			std::source_location loc = std::source_location::current()
+		):
+			fmt_str(fmt), loc(loc)
+		{}
+
+		std::format_string<Args...> fmt_str;
+		std::source_location loc;
+	};
+
+	struct LogCtx {
+		util::FileLocation loc;
+		std::string tag_postfix;
+	};
+
 	extern uint8_t g_log_flags;
+
+	template<typename ...Args>
+	void log(Importance importance, LogCtx ctx, std::format_string<Args...>, Args&& ...args);
 
 	std::ostream& log(
 		Importance importance,
@@ -56,8 +78,32 @@ using util::Importance;
 void log_assert(
 	bool test,
 	std::string const &desc,
-	util::FileLocation=std::source_location::current()
+	util::FileLocation loc=std::source_location::current()
 );
+
+template<typename ...Args>
+void log_assert(bool test, util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&&... args);
+
+template<typename ...Args>
+void log_info(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args);
+
+template<typename ...Args>
+void log_warning(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args);
+
+template<typename ...Args>
+void log_error(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
+
+template<typename ...Args>
+void log_fatal_error(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
+
+template<typename ...Args>
+void log_memory(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
+
+template<typename ...Args>
+void log_debug(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
+
+template<typename ...Args>
+void log_trace(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
 
 std::ostream &log_assert(
 	bool test,
@@ -166,3 +212,83 @@ inline std::ostream& operator<<(std::ostream& os, util::TimePoint const &start) 
 	os << elapsed.count() << "ms";
 	return os;
 }
+
+template<typename ...Args>
+void util::log(
+	util::Importance importance,
+	LogCtx ctx,
+	std::format_string<Args...> fmt,
+	Args&& ...args
+) {
+	if (!(importance & g_log_flags)) {
+		return;
+	}
+
+	if (importance & INFO) {
+		std::print("[{}INFO", color::GREEN);
+	} else if (importance & WARNING) {
+		std::print("[{}WARNING", color::YELLOW);
+	} else if (importance & ERROR) {
+		std::print("[{}ERROR", color::RED);
+	} else if (importance & FATAL_ERROR) {
+		std::print("[{}FATAL ERROR", color::MAGENTA);
+	} else if (importance & MEMORY) {
+		std::print("[{}MEMORY", color::CYAN);
+	} else if (importance & DEBUG) {
+		std::print("[{}DEBUG", color::BLUE);
+	} else if (importance & TRACE) {
+		std::print("[{}TRACE", color::BLUE);
+	}
+
+	std::print("{}{} {}] ", ctx.tag_postfix, color::RESET, ctx.loc);
+	std::println(fmt, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_assert(
+	bool test,
+	util::LogImplicitCtx<std::type_identity_t<Args>...> ctx,
+	Args&& ...args
+) {
+	if (!test) {
+		//util::breakpoint();
+		log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward(args...));
+	}
+}
+
+template<typename ...Args>
+void log_info(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::INFO, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_warning(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::WARNING, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_error(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_fatal_error(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_memory(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::MEMORY, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_debug(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::DEBUG, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+template<typename ...Args>
+void log_trace(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::TRACE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+}
+
+

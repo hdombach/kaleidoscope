@@ -1,7 +1,6 @@
 #include <iostream>
 #include <exception>
 #include <cstdlib>
-#include <ranges>
 
 #include "App.hpp"
 #include "util/Env.hpp"
@@ -19,6 +18,7 @@ int parse_args(int argc, char **argv) {
 		util::g_log_flags |= util::Importance::DEBUG | util::Importance::INFO | util::Importance::TRACE | util::Importance::MEMORY;
 		return 1;
 	} else {
+		log_fatal_error("Unknown arg: {}", argv[0]);
 		log_fatal_error() << "Unknown arg: " << argv[0] << std::endl;
 		return 1;
 	}
