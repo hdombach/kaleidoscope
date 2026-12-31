@@ -44,17 +44,17 @@ namespace cg {
 		_builtins = nullptr;
 	}
 
-	TemplObj::TemplObj(uint32_t val) {
+	TemplObj::TemplObj(unsigned val) {
 		_v = val;
 		_builtins = nullptr;
 	}
 
-	TemplObj::TemplObj(uint64_t val) {
+	TemplObj::TemplObj(unsigned long val) {
 		_v = static_cast<TemplInt>(val);
 		_builtins = nullptr;
 	}
 
-	TemplObj::TemplObj(size_t val) {
+	TemplObj::TemplObj(unsigned long long val) {
 		_v = static_cast<TemplInt>(val);
 		_builtins = nullptr;
 	}

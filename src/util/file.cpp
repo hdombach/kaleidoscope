@@ -60,7 +60,8 @@ namespace util {
 		if (auto path = env_file_path(filename)) {
 			return readFile(path.value());
 		} else {
-			log_error() << "Problem opening file " << filename << ":\n" << path.error();
+			log_error("Problem opening file {}:", filename);
+			log_error(path.error());
 			return "";
 		}
 	}

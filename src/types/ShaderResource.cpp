@@ -257,7 +257,7 @@ ShaderResource::Ptr ShaderResource::create_texture(
 				return;
 			}
 		}
-		log_trace() << "Added resource " << resource->name() << std::endl;
+		log_trace("Added resource {}", resource->name());
 		_resources.push_back(std::move(resource));
 		_range = _calc_range();
 	}
@@ -316,14 +316,14 @@ ShaderResource::Ptr ShaderResource::create_texture(
 	{
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
-				log_trace() << "Updating texture resource " << name << " = "  << texture->name() << std::endl;
+				log_trace("Updating texture resource {} = {}", name, texture->name());
 				if (auto err = resource->set_texture(texture).move_or()) {
-					log_error() << "Could not set texture: \n" << err.value() << std::endl;
+					log_error(*err, "Could not set texture");
 				}
 				return;
 			}
 		}
-		log_trace() << "Adding texture resource: " << name << " = " << texture->name() << std::endl;
+		log_trace("Adding texture resource: {} = {}", name, texture->name());
 		add_resource(ShaderResource::create_texture(name, texture));
 	}
 
@@ -331,7 +331,7 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
 				if (auto err = resource->set_mat4(val).move_or()) {
-					log_error() << "Could not set mat4: " << err.value() << std::endl;
+					log_error(*err, "Could not set mat4");
 				}
 				return;
 			}
@@ -343,14 +343,14 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		using namespace std::chrono_literals;
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
-				log_every_t(util::TRACE, 1s) << "Updating vec3 resource " << name << " = " << val << std::endl;
+				log_every_t(util::TRACE, 1s, "Updating vec3 resource {} = {}", name, val);
 				if (auto err = resource->set_vec3(val).move_or()) {
-					log_error() << "Could not set vec3: " << err.value() << std::endl;
+					log_error(*err, "Could not set vec3");
 				}
 				return;
 			}
 		}
-		log_trace() << "Adding vec3 resouce " << name << " = " << val << std::endl;
+		log_trace("Adding vec3 resource {} = {}", name, val);
 		add_resource(ShaderResource::create_primitive(name, val));
 	}
 
@@ -358,14 +358,14 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		using namespace std::chrono_literals;
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
-				log_every_t(util::TRACE, 1s) << "Update color resource " << name << " = " << val << std::endl;
+				log_every_t(util::TRACE, 1s, "Update color resource {} = {}", name, val);
 				if (auto err = resource->set_color3(val).move_or()) {
-					log_error() << "Could not set color3: " << err.value() << std::endl;
+					log_error(*err, "Could not set color3");
 				}
 				return;
 			}
 		}
-		log_trace() << "Adding color3 resource " << name << " = " << val << std::endl;
+		log_trace("Adding color3 resource {} = {}", name, val);
 		add_resource(ShaderResource::create_color(name, val));
 	}
 
@@ -373,14 +373,14 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		using namespace std::chrono_literals;
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
-				log_every_t(util::TRACE, 1s) << "Update float resource " << name << " = " << val << std::endl;
+				log_every_t(util::TRACE, 1s, "Update float resource {} = {}", name, val);
 				if (auto err = resource->set_float(val).move_or()) {
-					log_error() << "Could not set float: " << err.value() << std::endl;
+					log_error(err.value(), "Could not set float");
 				}
 				return;
 			}
 		}
-		log_trace() << "Adding float resource " << name << " = " << val << std::endl;
+		log_trace("Adding float resource {} = {}", name, val);
 		add_resource(ShaderResource::create_primitive(name, val));
 	}
 
@@ -388,14 +388,14 @@ ShaderResource::Ptr ShaderResource::create_texture(
 		using namespace std::chrono_literals;
 		for (auto &resource : _resources) {
 			if (resource->name() == name) {
-				log_every_t(util::TRACE, 1s) << "Updating uint32_t resource " << name << " = " << val << std::endl;
+				log_every_t(util::TRACE, 1s, "Updating uint32_t resource {} = {}", name, val);
 				if (auto err = resource->set_uint32(val).move_or()) {
-					log_error() << "Could not set uint32_t: " << err.value() << std::endl;
+					log_error(*err, "Could not set uint32_t");
 				}
 				return;
 			}
 		}
-		log_trace() << "Adding uint32_t resource " << name << " = " << val << std::endl;
+		log_trace("Adding uint32_t resource {} = {}", name, val);
 		add_resource(ShaderResource::create_primitive(name, val));
 	}
 

@@ -43,7 +43,7 @@ namespace vulkan {
 				attachment._clear_color = {{{0.0, 0.0}}};
 				break;
 			default:
-				log_error() << "Unimplimented image format: " << image.format() << std::endl;
+				log_error("Unimplimented image format: {}", static_cast<int>(image.format()));
 				break;
 		}
 

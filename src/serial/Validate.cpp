@@ -47,7 +47,7 @@ namespace serial {
 			}
 		}
 
-		log_trace() << "Created enumerator " << e._name << std::endl;
+		log_trace("Created enumerator {}", e._name);
 
 		return e;
 	}
@@ -90,7 +90,7 @@ namespace serial {
 			e._enumerators.push_back(en);
 		}
 
-		log_trace() << "Created enum " << e._name << std::endl;
+		log_trace("Created enum {}", e._name);
 		return e;
 	}
 
@@ -135,7 +135,7 @@ namespace serial {
 		}
 		b._name = child->consumed_all();
 
-		log_trace() << "Created bitfield field " << b._name << std::endl;
+		log_trace("Created bitfield field {}", b._name);
 
 		return b;
 	}
@@ -180,7 +180,7 @@ namespace serial {
 			i++;
 		}
 
-		log_trace() << "Created bitfield " << b._name << std::endl;
+		log_trace("Created bitfield {}", b._name);
 		return b;
 	}
 
@@ -334,7 +334,7 @@ namespace serial {
 			case T::Identifier:
 				return _version->is_prim(_tok->content());
 			default:
-				log_warning() << "Unrecognized token: " << _tok->type() << std::endl;
+				log_warning("Unrecognized token: {}", _tok->type());
 				return false;
 		}	}
 
@@ -464,7 +464,7 @@ namespace serial {
 			return Error(ErrorType::INVALID_STATE, std::format("Couldn't parse version number: {}", e.what()));
 		}
 
-		log_trace() << "Created version value " << v.vanity << "." << v.major << "." << v.minor << std::endl;
+		log_trace("Created version value {}.{}.{}", v.vanity, v.major, v.minor);
 
 		return v;
 	}
@@ -611,7 +611,7 @@ namespace serial {
 				if (!_structs.contains(name)) return true;
 
 				if (visited.contains(name)) {
-					log_error() << name << " is used in one of its child classes. (Recursive definitions)." << std::endl;
+					log_error("{} is used in one of its child classes. (Recursive definitions).", name);
 					return false;
 				}
 

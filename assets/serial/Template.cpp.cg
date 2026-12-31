@@ -49,7 +49,7 @@ namespace serial {
 		Transaction::Ptr {{s.name}}::{{f.set_trans_name}}::apply(Object &obj) {
 			log_assert(
 				obj.type_id() == TYPE_ID,
-				std::format("Expecting object of type {{f.type_str}} but got {}", obj.type_str())
+				"Expecting object of type {{f.type_str}} but got {}", obj.type_str()
 			);
 
 			{{s.name}} &cast_obj = static_cast<{{s.name}}&>(obj);

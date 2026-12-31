@@ -123,10 +123,10 @@ namespace vulkan {
 	}
 
 	void InstancedPassMesh::add_node(vulkan::Node const &node) {
-		log_trace() << "Adding instace of mesh " << node.mesh().id() << std::endl;
+		log_trace("Adding instance of mesh {}", node.mesh().id());
 		_nodes.push_back(NodeVImpl(node));
 		if (auto err = _create_node_buffer().move_or()) {
-			log_error() << "Couldn't create internal node buffer for instanced pass" << std::endl;
+			log_error(*err, "Couldn't create internal node buffer for instanced pass");
 		}
 	}
 
@@ -136,9 +136,9 @@ namespace vulkan {
 
 	void InstancedPassMesh::remove_node(uint32_t id) {
 		auto count = std::erase_if(_nodes, [id](NodeVImpl &n) {return n.node_id == id;});
-		log_assert(count == 1, std::format("Only 1 node with id {} should exist", id));
+		log_assert(count == 1, "Only 1 node with id {} should exist", id);
 		if (auto err = _create_node_buffer().move_or()) {
-			log_error() << "Couldn't create internal node buffer after remove a node for the instanced pass.\n" << err.value() << std::endl;
+			log_error(*err, "Couldn't create internal node buffer after removing a node for the instanced pass");
 		}
 	}
 
@@ -149,7 +149,7 @@ namespace vulkan {
 				vnode = &n;
 			}
 		}
-		log_assert(vnode, std::format("NodeVImpl {} does not exist", node.id()));
+		log_assert(vnode, "NodeVImpl {} does not exist", node.id());
 
 		*vnode = NodeVImpl(node);
 

@@ -32,7 +32,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type Vector buf got ", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, "Expecting object of type Vector but got {}", obj.type_str());
 						Vector<T> &vobj = obj;
 
 						vobj._ignore_start();
@@ -59,10 +59,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(
-							obj.type_id() == TYPE_ID,
-							std::format("Expecting object of type Vector but got {}", obj.type_str())
-						);
+						log_assert(obj.type_id() == TYPE_ID, "Expecting object of type Vector but got {}", obj.type_str());
 						Vector<T> &vobj = obj;
 
 						vobj._ignore_start();
@@ -213,7 +210,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type UIDList but got {}", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, "Expecting object of type UIDList but got {}", obj.type_str());
 
 						UIDList<T> &cast_obj = obj;
 
@@ -238,7 +235,7 @@ namespace serial {
 					}
 
 					Ptr apply(Object &obj) {
-						log_assert(obj.type_id() == TYPE_ID, std::format("Expecting object of type UIDList but got {}", obj.type_str()));
+						log_assert(obj.type_id() == TYPE_ID, "Expecting object of type UIDList but got {}", obj.type_str());
 						UIDList<T> &cast_obj = obj;
 
 						auto id = Container::IdTrait()(_value);

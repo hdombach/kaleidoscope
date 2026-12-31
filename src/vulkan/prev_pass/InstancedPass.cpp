@@ -185,7 +185,7 @@ namespace vulkan {
 		if (_size.width == 0 || _size.height == 0) return;
 
 		if (auto err = _regenerate().move_or()) {
-			log_error() << "Could not create resources required for render preview:\n" << err.value();
+			log_error(err.value(), "Could not create resources required for render preview");
 			return;
 		}
 
@@ -428,15 +428,12 @@ namespace vulkan {
 
 	void InstancedPass::mesh_create(uint32_t id) {
 		auto &raw_mesh = _scene->resource_manager().meshes()[id];
-		log_assert(raw_mesh != nullptr, std::format("Mesh {} does not exist", id));
+		log_assert(raw_mesh != nullptr, "Mesh {} does not exist", id);
 		if (auto mesh = InstancedPassMesh::create(raw_mesh.get(), *this)) {
-			log_trace() << "Adding/updating instance pass mesh handler " << mesh->id() << std::endl;
+			log_trace("Adding/updating instance pass mesh handler {}", mesh->id());
 			_meshes.insert(std::move(mesh.value()));
 		} else {
-			log_error()
-				<< "Couldn't create a mesh " << id << " for the InstancedPass " << std::endl
-				<< mesh.error()
-				<< std::endl;
+			log_error(mesh.error(), "Couldn't create a mesh {} for the InstancedPass", id);
 		}
 	}
 
@@ -445,15 +442,15 @@ namespace vulkan {
 	}
 
 	void InstancedPass::mesh_remove(uint32_t id) {
-		log_trace() << "Removing instance pass mesh handler " << id << std::endl;
+		log_trace("Removing instance pass mesh handler {}", id);
 		_meshes.remove(id);
 	}
 
 	void InstancedPass::node_create(uint32_t id) {
 		auto &raw_node = _scene->nodes()[id];
-		log_assert(raw_node != nullptr, std::format("Node {} does not exist", id));
+		log_assert(raw_node != nullptr, "Node {} does not exist", id);
 		auto node = InstancedPassNode::create(*raw_node);
-		log_trace() << "Adding instanced pass node handler " << node.id() << std::endl;
+		log_trace("Adding instanced pass node handler {}", node.id());
 		_nodes.insert(std::move(node));
 
 		if (raw_node->type() != Node::Type::Object) return;
@@ -467,7 +464,7 @@ namespace vulkan {
 	}
 
 	void InstancedPass::node_update(uint32_t id) {
-		log_trace() << "Updating instanced pass node handler " << id << std::endl;
+		log_trace("Updating instanced pass node handler {}", id);
 
 		auto &node = _nodes[id];
 		auto &raw_node = _scene->nodes()[id];
@@ -475,16 +472,12 @@ namespace vulkan {
 		if (raw_node->type() != Node::Type::Object) return;
 
 		auto &new_mesh = _meshes[raw_node->mesh().id()];
-		log_assert(
-			new_mesh.has_value(),
-			std::format("Mesh {} is not known in the InstancedPass", raw_node->mesh().id())
-		);
+		log_assert(new_mesh.has_value(), "Mesh {} is not known in the InstancedPass", raw_node->mesh().id());
 
 		if (raw_node->mesh().id() != node.registered_mesh) {
 			auto &old_mesh = _meshes[node.registered_mesh];
 			if (!old_mesh.has_value()) {
-				log_error() << "Old mesh " << old_mesh.id()
-					<< " is not known in the InstancedPass" << std::endl;
+				log_error("Old mesh {} is not known in the InstancedPass", old_mesh.id());
 			}
 
 			old_mesh.remove_node(id);
@@ -495,7 +488,7 @@ namespace vulkan {
 		}
 
 		if (auto err = new_mesh.update_node(*raw_node).move_or()) {
-			log_error() << "Could not update node.\n" << err.value();
+			log_error(*err, "Could not update node.");
 		}
 
 		_node_buffer_dirty = true;
@@ -503,14 +496,14 @@ namespace vulkan {
 	}
 
 	void InstancedPass::node_remove(uint32_t id) {
-		log_trace() << "Removing instance pass node handler " << std::endl;
+		log_trace("Removing instance pass node handler");
 		auto &node = *_scene->nodes()[id];
 		if (node.type() != Node::Type::Object) return;
 
 		auto &mesh = _meshes[node.mesh().id()];
 		log_assert(
 			mesh.has_value(),
-			std::format("Node {} does not have a valid mesh {}", id, node.mesh().id())
+			"Node {} does not have a valid mesh {}", id, node.mesh().id()
 		);
 
 		mesh.remove_node(id);
@@ -671,9 +664,9 @@ namespace vulkan {
 					err.value()
 				);
 			}
-			log_info() << "Instance shader took " << start << std::endl;
-			log_info() << "Generated instanced.vert.cg:" << std::endl
-				<< util::add_strnum(source_code) << std::endl;
+			log_info("Instance shader took {}", start);
+			log_info("Generated instanced.vert.cg:");
+			log_info("{}", util::add_strnum(source_code));
 
 			if (auto err = Shader::from_source_code(
 				source_code, Shader::Type::Vertex, "Instanced vert cg"
@@ -692,9 +685,9 @@ namespace vulkan {
 			if (auto err = cg::TemplGen::codegen(source_code, args, "instanced.frag.cg").move_or(source_code)) {
 				return Error(ErrorType::MISC, "Problem parsing instanced frag shader", err.value());
 			}
-			log_info() << "Instanced shader took " << start << std::endl;
-			log_info() << "Generated instanced.frag.cg:" << std::endl
-				<< util::add_strnum(source_code) << std::endl;
+			log_info("Instanced shader took {}", start);
+			log_info("Generated instanced.frag.cg:");
+			log_info("{}", util::add_strnum(source_code)); // TODO: better formatting tools
 
 			if (auto err = Shader::from_source_code(
 					source_code, Shader::Type::Fragment, "Instanced frag cg"
@@ -809,11 +802,11 @@ namespace vulkan {
 		auto source_code = util::readEnvFile("assets/shaders/instanced_overlay.comp.cg");
 		auto start = log_start_timer();
 		source_code = cg::TemplGen::codegen(source_code, args, "instanced_overlay.comp.cg").value();
-		log_info() << "instanced_overlay took " << start << std::endl;
+		log_info("instanced_overlay took {}", start);
 		auto compute_shader = Shader::from_source_code(source_code, Shader::Type::Compute, "Instanced overlay cg");
-		log_info() << "\n" << util::add_strnum(source_code) << std::endl;
+		log_info("{}", util::add_strnum(source_code));
 		if (!compute_shader) {
-			log_fatal_error() << "Overlay error " << compute_shader.error() << std::endl;
+			log_fatal_error(compute_shader.error());
 			return Error(ErrorType::VULKAN, "Could not create instanced_overlay shader", compute_shader.error());
 		}
 
@@ -833,7 +826,7 @@ namespace vulkan {
 			return Error(ErrorType::VULKAN, "Could not create overlay pipeline", err.value());
 		}
 
-		log_trace() << "Created overlay pipeline" << std::endl;
+		log_trace("Created overlay pipeline");
 
 		return {};
 	}
@@ -1013,7 +1006,7 @@ namespace vulkan {
 
 		if (auto err = StaticBuffer::create(nodes, "Node attributes").move_or(_node_buffer)) {
 			if (err->type() != vulkan::ErrorType::EMPTY_BUFFER) {
-				log_error() << err.value() << std::endl;
+				log_error(*err);
 			}
 			return Error(ErrorType::SHADER_RESOURCE, "Could not create node buffer", err.value());
 		}
@@ -1175,11 +1168,11 @@ namespace vulkan {
 				args,
 				"instanced_composite.frag.cg"
 		).move_or(src_code)) {
-			log_error() << "Could not generate source code for instanced composite shader:" << std::endl
-				<< err.value();
+			log_error(err.value(), "Could not generate source code for instanced composite shader");
 		}
-		log_info() << "Instanced took " << start << std::endl;
-		log_info() << "Instanced composite code: " << std::endl << util::add_strnum(src_code) << std::endl;
+		log_info("Instanced took {}", start);
+		log_info("Instanced composite code:");
+		log_info("{}", util::add_strnum(src_code));
 
 		return src_code;
 	}

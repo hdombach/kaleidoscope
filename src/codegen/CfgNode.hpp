@@ -81,9 +81,11 @@ namespace cg {
 			CfgRuleSet const &rule_set() const;
 
 			/**
-			 * @brief Prints a debug representation of the leaf to an ostream
+			 * @brief Formats a debug representation of the leaf
 			 */
-			std::ostream& print_debug(std::ostream &os, Token::Config const &tok_config) const;
+			template<typename I>
+			I format_to(I i, Token::Config const &tok_config) const;
+
 			/**
 			 * @breif Gets a debug representation of the leaf
 			 */
@@ -142,9 +144,10 @@ namespace cg {
 
 
 			/**
-			 * @brief Prints the debug representation of the rule to an ostream
+			 * @brief Formats the debug representation of the rule
 			 */
-			std::ostream& print_debug(std::ostream &os, Token::Config const &tok_config) const;
+			template<typename I>
+			I format_to(I i, Token::Config const &tok_config) const;
 			/**
 			 * @brief Gets the debug representation of the rule
 			 */
@@ -252,13 +255,15 @@ namespace cg {
 			const_iterator end() const;
 
 			/**
-			 * @brief Prints a debug representation of the rule set to an ostream
-			 */
-			std::ostream& print_debug(std::ostream &os, Token::Config const &tok_config, bool multiline=false) const;
-			/**
 			 * @brief Gets a debug representaiton of the rule set
 			 */
 			std::string str(Token::Config const &tok_config, bool multiline=false) const;
+
+			/**
+			 * @brief Formats a debug representation of the rule set
+			 */
+			template<typename I>
+			I format_to(I i, Token::Config const &tok_config, bool multiline=false) const;
 		private:
 			std::string _name;
 			std::vector<CfgRule> _rules;
@@ -339,6 +344,54 @@ namespace cg {
 		r.add_rule(rhs);
 		return r;
 	}
-
 }
 
+template<typename I>
+I cg::CfgLeaf::format_to(I i, Token::Config const &tok_config) const {
+	switch (_type) {
+		case Type::empty:
+			return std::format_to(i, "Empty");
+		case Type::token:
+			return std::format_to(i, "{}", tok_config.name_table[_token_type]);
+		case Type::var:
+			return std::format_to(i, "<{}>", _var_name);
+		case Type::cls:
+			i = std::format_to(i, "[");
+			i = _rule_set->format_to(i, tok_config);
+			i = std::format_to(i, "]");
+			return i;
+	}
+	return std::format_to(i, "Unknown");
+}
+
+template<typename I>
+I cg::CfgRuleSet::format_to(I i, Token::Config const &tok_config, bool multiline) const {
+	bool is_first = true;
+	i = std::format_to(i, "{} -> ", name());
+	for (auto &rule : _rules) {
+		if (is_first) {
+			is_first = false;
+		} else {
+			if (multiline) {
+				i = std::format_to(i, "\n ");
+			}
+			i = std::format_to(i, " | ");
+		}
+		i = rule.format_to(i, tok_config);
+	}
+	return i;
+}
+
+template<typename I>
+I cg::CfgRule::format_to(I i, Token::Config const &tok_config) const {
+	bool is_first = true;
+	for (auto &leaf : _leaves) {
+		if (is_first) {
+			is_first = false;
+		} else {
+			i = std::format_to(i, " ");
+		}
+		i = leaf.format_to(i, tok_config);
+	}
+	return i;
+}

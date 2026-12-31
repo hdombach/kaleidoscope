@@ -62,20 +62,20 @@ int test_main(std::vector<std::string> const &filters) {
 	uint32_t errors = 0;
 	uint32_t total = 0;
 	for (auto &suite : suites) {
-		log_trace() << "Starting test suite: " << suite.first << std::endl;
+		log_trace("Starting test suite: {}", suite.first);
 		for (auto &test : suite.second) {
 			if (!_in_filter(test.second.full_name(), filters)) {
-				log_trace() << "Skipping test: " << test.second.full_name() << std::endl;
+				log_trace("Skipping test: {}", test.second.full_name());
 				continue;
 			}
 
 			for (size_t i = 0; i < test.second.variant_count(); i++) {
 				total++;
 				try {
-					log_trace() << "Starting test: " << test.first << ":" << i << std::endl;
+					log_trace("Starting test: {}: {}", test.first, i);
 					test.second(test.second, i);
 					if (test.second.test_empty()) {
-						log_warning() << "There are no checks that are done in " << test.second.full_name() << std::endl;
+						log_warning("There are no checks that are done in {}.", test.second.full_name());
 					}
 					if (test.second.test_failed()) errors++;
 				} catch (...) {

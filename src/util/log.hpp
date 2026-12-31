@@ -1,12 +1,15 @@
 #pragma once
 
 #include <chrono>
+#include <map>
 #include <ostream>
 #include <iostream>
 #include <source_location>
+#include <format>
 
 #include "FileLocation.hpp"
 #include "format.hpp"
+#include "Breakpoint.hpp"
 
 #define DEFAULT_LOG_INFO true
 #define DEFAULT_LOG_WARNING true
@@ -62,12 +65,6 @@ namespace util {
 	template<typename ...Args>
 	void log(Importance importance, LogCtx ctx, std::format_string<Args...>, Args&& ...args);
 
-	std::ostream& log(
-		Importance importance,
-		util::FileLocation loc=std::source_location::current(),
-		std::string const &tag_postfix=""
-	);
-
 	struct TimePoint {
 		std::chrono::time_point<std::chrono::steady_clock> value;
 	};
@@ -75,14 +72,12 @@ namespace util {
 
 using util::Importance;
 
+template<typename ...Args>
 void log_assert(
 	bool test,
-	std::string const &desc,
-	util::FileLocation loc=std::source_location::current()
+	util::LogImplicitCtx<std::type_identity_t<Args>...> ctx,
+	Args&&... args
 );
-
-template<typename ...Args>
-void log_assert(bool test, util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&&... args);
 
 template<typename ...Args>
 void log_info(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args);
@@ -105,103 +100,22 @@ void log_debug(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...ar
 template<typename ...Args>
 void log_trace(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
 
-std::ostream &log_assert(
-	bool test,
-	util::FileLocation=std::source_location::current()
-);
-
-#define log_every_n(...) \
-	static uint32_t __counter = 0; \
-	_log_every_n(__counter, __VA_ARGS__)\
-
-
-std::ostream &_log_every_n(
-	uint32_t &counter,
+template<typename ...Args>
+void log_every_n(
 	Importance importance,
-	uint32_t n,
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
+	int n,
+	util::LogImplicitCtx<std::type_identity_t<Args>...>,
+	Args&& ...args
 );
 
-#define log_every_t(...) \
-	static util::TimePoint __time = {std::chrono::steady_clock::now()}; \
-	_log_every_t(__time, __VA_ARGS__)\
-
-
-std::ostream &_log_every_t(
-	util::TimePoint &time,
+template<typename ...Args>
+void log_every_t(
 	Importance importance,
 	std::chrono::milliseconds t,
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
+	util::LogImplicitCtx<std::type_identity_t<Args>...>,
+	Args&& ...args
 );
 
-/**
- * @brief General information that appears in verbose mode
- */
-inline std::ostream& log_info(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::INFO, loc);
-}
-/**
- * @brief Information about potentially incorrect state
- */
-inline std::ostream& log_warning(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::WARNING, loc);
-}
-/**
- * @brief When there is an error
- */
-inline std::ostream& log_error(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::ERROR, loc);
-}
-/**
- * @brief An error that cannot be recovered from
- */
-inline std::ostream& log_fatal_error(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::FATAL_ERROR, loc);
-}
-/**
- * @brief Used for debugging memory related issues
- */
-inline std::ostream& log_memory(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::MEMORY, loc);
-}
-/**
- * @brief Only used for debugging. Should be removed when problem is fixed.
- */
-inline std::ostream& log_debug(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::DEBUG, loc);
-}
-/**
- * @brief The most verbse level of logging.
- */
-inline std::ostream& log_trace(
-	util::FileLocation loc=std::source_location::current(),
-	std::string const &tag_postfix=""
-) {
-	return log(util::Importance::TRACE, loc, tag_postfix);
-}
-/**
- * @brief Start a timer that can be used when logging
- */
 inline util::TimePoint log_start_timer() {
 	return {std::chrono::steady_clock::now()};
 }
@@ -241,8 +155,23 @@ void util::log(
 	}
 
 	std::print("{}{} {}] ", ctx.tag_postfix, color::RESET, ctx.loc);
-	std::println(fmt, std::forward<Args...>(args...));
+	std::println(fmt, std::forward<Args>(args)...);
 }
+
+template<>
+struct std::formatter<util::TimePoint> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(util::TimePoint time_point, FormatContext &ctx) const {
+		auto now = std::chrono::steady_clock::now();
+		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - time_point.value);
+		return std::format_to(ctx.out(), "{}ms", elapsed.count());
+	}
+};
 
 template<typename ...Args>
 void log_assert(
@@ -251,44 +180,73 @@ void log_assert(
 	Args&& ...args
 ) {
 	if (!test) {
-		//util::breakpoint();
-		log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward(args...));
+		util::breakpoint();
+		log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 	}
 }
 
 template<typename ...Args>
 void log_info(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::INFO, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::INFO, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_warning(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::WARNING, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::WARNING, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_error(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_fatal_error(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::FATAL_ERROR, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_memory(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::MEMORY, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::MEMORY, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_debug(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::DEBUG, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::DEBUG, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
 template<typename ...Args>
 void log_trace(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::TRACE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args...>(args...));
+	log(util::Importance::TRACE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
 }
 
+template<typename ...Args>
+void log_every_n(
+	Importance importance,
+	int n,
+	util::LogImplicitCtx<std::type_identity_t<Args>...> ctx,
+	Args&& ...args
+) {
+	static auto counts = std::map<util::FileLocation, size_t>();
+	auto &count = counts[ctx.loc];
+	if (count == 0) {
+		log(importance, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
+	}
+	count = (count + 1) % n;
+}
 
+template<typename ...Args>
+void log_every_t(
+	Importance importance,
+	std::chrono::milliseconds t,
+	util::LogImplicitCtx<std::type_identity_t<Args>...> ctx,
+	Args && ...args
+) {
+	static auto times = std::map<util::FileLocation, util::TimePoint>();
+	auto &time = times[ctx.loc]; // Defaults to 0 (will trigger print)
+	auto now = std::chrono::steady_clock::now();
+	if (t < (now.time_since_epoch() - time.value.time_since_epoch())) {
+		time.value = now;
+		log(importance, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
+	}
+}

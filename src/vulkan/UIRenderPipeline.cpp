@@ -142,7 +142,7 @@ namespace vulkan {
 		_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 		_io->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 		_io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // allows imgui windows to be dragged outisde of main window
-		log_info() << "Font path is " << util::g_env.working_dir << "/assets/Helvetica.ttc" << std::endl;
+		log_info("Font path is {}/assets/Helvetica.ttc", util::g_env.working_dir);
 		//TODO: error handling
 		_io->Fonts->AddFontFromFileTTF(util::env_file_path("./assets/Helvetica.ttc").value().c_str(), 14);
 

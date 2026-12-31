@@ -222,7 +222,7 @@ namespace cg {
 			}
 			if (type > max) {
 				//TODO: throw an error
-				log_error() << "Couldn't recognize token " << c.substr(0, 5).str() << "..." << std::endl;
+				log_error("Couldn't recognize token {}...", c.substr(0, 5).str());
 				break;
 			} else if (type == int(TemplTokenType::ExpB) || type == int(TemplTokenType::StmtB)) {
 				// Don't switch to syntax mode for comments

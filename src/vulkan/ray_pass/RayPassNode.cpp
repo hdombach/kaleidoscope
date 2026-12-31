@@ -46,7 +46,7 @@ namespace vulkan {
 	RayPassNode::VImpl RayPassNode::vimpl() const {
 		if (_node) {
 			if (!_ray_pass->mesh(_node->mesh().id())) {
-				log_error() << "Valid node contains invalid mesh: " << _node->mesh().id() << std::endl;
+				log_error("Valid node contains invalid mesh: {}", _node->mesh().id());
 			}
 			return VImpl{
 				_node->id(),

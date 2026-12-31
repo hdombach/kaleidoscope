@@ -36,7 +36,7 @@ namespace serial {
 			return 1;
 		} else {
 			if (argv[0][0] == '-') {
-				log_error() << "Unknown arg: " << argv[0] << std::endl;
+				log_error("Unknown arg: {}", argv[0]);
 				return -1;
 			}
 			source_files.push_back(argv[0]);

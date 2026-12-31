@@ -39,54 +39,54 @@ App::Ptr App::create(std::string const &name) {
 	result->_resource_manager = std::make_unique<types::ResourceManager>();
 
 	if (auto err = result->_resource_manager->add_texture_from_file("assets/viking_room.png").move_or(r)) {
-		log_error(err.value()) << "Could not add viking room texture" << std::endl;
+		log_error(*err, "Could not add viking room texture");
 	}
 	if (auto err = result->_resource_manager->add_texture_from_file("assets/grunge.png").move_or(r)) {
-		log_error(err.value()) << "Could not add grunge texture" << std::endl;
+		log_error(*err, "Could not add grunge texture");
 	}
 
 	if (auto err = result->_resource_manager->add_mesh_from_file("assets/viking_room.obj").move_or(r)) {
-		log_error(err.value()) << "Could not add viking room mesh" << std::endl;
+		log_error(*err, "Could not add viking room mesh");
 	}
 	if (auto err = result->_resource_manager->add_mesh_square("square").move_or(r)) {
-		log_error(err.value()) << "Could not add square mesh" << std::endl;
+		log_error(*err, "Could not add square mesh");
 	}
 	if (auto err = result->_resource_manager->add_mesh_mandelbulb("mandelbulb").move_or(r)) {
-		log_error(err.value()) << "Could not add mandelbulb mesh" << std::endl;
+		log_error(err.value(), "Could not add mandelbulb mesh");
 	}
 	if (auto err = result->_resource_manager->add_mesh_mandelbox("mandelbox").move_or(r)) {
-		log_error(err.value()) << "Could not add mandelbox mesh" << std::endl;
+		log_error(err.value(), "Could not add mandelbox mesh");
 	}
 
 	if (auto err = result->_resource_manager->add_texture_material(
 			"viking_room",
 			result->_resource_manager->get_texture("viking_room")).move_or(r)
 	) {
-		log_error(err.value()) << "Could not add viking room texture material" << std::endl;
+		log_error(*err, "Could not add viking room texture material");
 	}
 	if (auto err = result->_resource_manager->add_texture_material(
 			"grunge",
 			result->_resource_manager->get_texture("grunge")).move_or(r)
 	) {
-		log_error(err.value()) << "Could not add grunge texture material" << std::endl;
+		log_error(*err, "Could not add grunge texture material");
 	}
 	if (auto err = result->_resource_manager->add_comb_texture_material(
 				"grunge_comb", 
 				result->_resource_manager->get_texture("viking_room"), 
 				result->_resource_manager->get_texture("grunge")).move_or(r)) {
-		log_error(err.value()) << "Could not add grungy viking room material" << std::endl;
+		log_error(*err, "Could not add grungy viking room material");
 	}
 	if (auto err = result->_resource_manager->add_color_material(
 			"color",
 			glm::vec3(0.5, 0.1, 0.2)).move_or(r)
 	) {
-		log_error(err.value()) << "Could not add color material" << std::endl;
+		log_error(*err, "Could not add color material");
 	}
 
 	if (auto scene = vulkan::Scene::create(*(result->_resource_manager))) {
 		result->_scene = std::move(scene.value());
 	} else {
-		log_fatal_error() << scene.error() << std::endl;
+		log_fatal_error(scene.error());
 	}
 
 	if (auto node = result->_scene->create_node(
@@ -98,7 +98,7 @@ App::Ptr App::create(std::string const &name) {
 			types::ShaderResource::create_primitive("comb_ratio", comb_ratio_value)
 		);
 	} else {
-		log_error() << node.error() << std::endl;
+		log_error(node.error());
 	}
 
 	if (auto node = result->_scene->create_node(
@@ -110,7 +110,7 @@ App::Ptr App::create(std::string const &name) {
 			types::ShaderResource::create_color("color", glm::vec3(0.2, 0.3, 1.0))
 		);
 	} else {
-		log_error() << node.error() << std::endl;
+		log_error(node.error());
 	}
 
 	{
