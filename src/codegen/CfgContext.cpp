@@ -48,8 +48,7 @@ namespace cg {
 			_add_rule_set(name);
 			_root_name = name;
 		} else {
-			log_error() << "Cannot create root " << name
-				<< " since root " << name << " already exists" << std::endl;
+			log_error("Cannot create root {} since root {} already exists", name, _root_name);
 		}
 		return _cfg_rule_sets[_cfg_map[_root_name]];
 	}

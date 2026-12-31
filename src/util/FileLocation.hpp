@@ -46,6 +46,19 @@ namespace util {
 		bool operator!=(const FileLocation &other) const {
 			return !(*this == other);
 		}
+
+		bool operator<(FileLocation const &other) const {
+			if (file_name != other.file_name) {
+				return file_name < other.file_name;
+			}
+			if (line != other.line) {
+				return line < other.line;
+			}
+			if (column != other.column) {
+				return column < other.column;
+			}
+			return false;
+		}
 	};
 }
 
@@ -81,6 +94,16 @@ struct std::formatter<util::FileLocation> {
 			loc.line,
 			loc.column
 		);
+	}
+};
+
+template<>
+struct std::hash<util::FileLocation> {
+	std::size_t operator()(util::FileLocation const &loc) const noexcept {
+		auto h1 = std::hash<std::string>()(loc.file_name);
+		auto h2 = std::hash<uint32_t>()(loc.column);
+		auto h3 = std::hash<uint32_t>()(loc.line);
+		return h1 ^ (h2 << 1) ^ (h3 < 2);
 	}
 };
 

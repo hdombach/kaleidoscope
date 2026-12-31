@@ -17,14 +17,6 @@
 
 
 namespace cg::abs {
-	std::ostream &log_abs(util::FileLocation const &loc) {
-		if (g_log_abs) {
-			return log_trace(loc, "_ABS");
-		} else {
-			return util::null_stream;
-		}
-	}
-
 	StackElement::StackElement() = default;
 
 	StackElement::StackElement(StackElement const &other): _value(other._value) {}
@@ -126,9 +118,9 @@ namespace cg::abs {
 		util::StringRef const &str,
 		ParserContext &parser_ctx
 	) {
-		log_trace() << "Starting AbsoluteSolver" << std::endl;
+		log_trace("Starting AbsoluteSolver");
 		auto &tokens = parser_ctx.get_tokens(str);
-		log_trace() << "Token list is " << plist_tok(tokens, parser_ctx.tok_config()) << std::endl;
+		log_trace("Token list is {}", plist_tok(tokens, parser_ctx.tok_config()));
 		log_assert(!tokens.empty(), "Tokens must be non-empty");
 		uint32_t node_id=0;
 		// uint32_t is the current state
@@ -159,9 +151,12 @@ namespace cg::abs {
 					)
 				);
 			}
-			log_abs() << "state_" << cur_state_id << "["
-				<< parser_ctx.tok_config().name_table[cur_t] << "] == "
-				<< _table.action_str(action) << std::endl;
+			log_abs(
+				"state_{}[{}] == {}",
+				cur_state_id,
+				parser_ctx.tok_config().name_table[cur_t],
+				_table.action_str(action)
+			);
 
 			if (action == AbsoluteTable::ACCEPT_ACTION) {
 				//stack.push_back(parser_ctx.create_tok_node(*t));
@@ -176,7 +171,7 @@ namespace cg::abs {
 				);
 				log_debug() << "After reduce: " << util::plist(stack) << std::endl;
 */
-				log_abs() << "Accepting" << std::endl;
+				log_abs("Accepting");
 				break;
 			} else if (action & AbsoluteTable::REDUCE_MASK) {
 				uint32_t production_rule_id = action & ~AbsoluteTable::REDUCE_MASK;
@@ -196,14 +191,13 @@ namespace cg::abs {
 				stack.push_back(StackElement(
 						parser_ctx.create_tok_node(*t)
 				));
-				log_abs() << "Added " << t->debug_str(parser_ctx.tok_config())
-					<< " to stack. " << std::endl;
+				log_abs("Added {} to stack", t->debug_str(parser_ctx.tok_config()));
 				stack.push_back(StackElement(action)); // push back the next state
 				t++;
 			}
 		}
 		if (stack.size() != 3) {
-			log_trace() << "Stack is: " << util::plist(stack) << std::endl;
+			log_trace("Stack is: ", stack);
 			return Error(ErrorType::INVALID_ABS_STACK, "Stack must contain 3 elements");
 		}
 		if (!stack[1].is_node()) {
@@ -241,9 +235,7 @@ namespace cg::abs {
 		auto cur_rule_set = rule.set_id();
 		auto next_state_id = _table.lookup_ruleset(cur_state_id, cur_rule_set);
 
-		auto &os = log_abs();
-		os << "Reducing using rule <" << new_node.cfg_rule() << "> <- ";
-		rule.print_debug(os, parser_ctx.tok_config()) << std::endl;
+		log_abs("Reducing using rule <{}> <- {}", new_node.cfg_rule(), rule.str(parser_ctx.tok_config()));
 
 		stack.push_back(StackElement(new_node));
 		stack.push_back(StackElement(next_state_id));
@@ -274,8 +266,7 @@ namespace cg::abs {
 				}
 			}
 		} else if (end_rules.size() > 1) {
-			log_fatal_error() << "Multiple end rules for state: " << state_rule
-				<< " end rules: " << util::plist(end_rules) << std::endl;
+			log_fatal_error("Multiple end rules for state: {} end rules: {}", state_rule, end_rules);
 		}
 
 		//group by leaf type. We already handeled positions at the end a rule so we
@@ -334,7 +325,7 @@ namespace cg::abs {
 			}
 		}
 
-		log_error() << "Couldn't find var of name " << str << std::endl;
+		log_error("Couldn't find var of name {}", str);
 		return {};
 	}
 

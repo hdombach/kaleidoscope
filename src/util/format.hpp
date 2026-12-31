@@ -4,6 +4,7 @@
 
 #include <sstream>
 #include <ostream>
+#include <filesystem>
 
 namespace util {
 }
@@ -27,3 +28,42 @@ inline std::ostream& operator<<(std::ostream& os, glm::mat4 const &m) {
 		<< "," << m[3][0] << "," << m[3][1] << "," << m[3][2] << "," << m[3][3]
 		<< "]";
 }
+
+template<>
+struct std::formatter<std::filesystem::path> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(std::filesystem::path const &path, FormatContext &ctx) const {
+		return std::format_to(ctx.out(), "{}", path.c_str());
+	}
+};
+
+template<>
+struct std::formatter<glm::vec4> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(glm::vec4 v, FormatContext &ctx) const {
+		return std::format_to(ctx.out(), "[{},{},{},{}]", v.x, v.y, v.z, v.w);
+	}
+};
+
+template<>
+struct std::formatter<glm::vec3> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(glm::vec3 v, FormatContext &ctx) const {
+		return std::format_to(ctx.out(), "[{},{},{}]", v.x, v.y, v.z);
+	}
+};

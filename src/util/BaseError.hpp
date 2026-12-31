@@ -57,26 +57,9 @@ class BaseError {
 			_frags.push_back({"", msg, loc});
 		}
 
-		std::string const &msg() { return _frags.back().msg; }
-		std::vector<util::ErrorFrag> const &frags() const { return _frags; }
+		std::string const &msg() const { return _frags.back().msg; }
+		auto frags() const { return _frags | std::views::reverse; }
 		util::FileLocation loc() const { return _frags.back().location; }
-
-		std::ostream &print(std::ostream &os) const {
-			for (auto &f : _frags | std::views::reverse) {
-				os << "[";
-				if (!f.type.empty()) {
-					os << f.type << ":";
-				}
-				os << f.location << "] " << f.msg << std::endl;
-			}
-			return os;
-		}
-
-		std::string str() const {
-			auto ss = std::stringstream();
-			print(ss);
-			return ss.str();
-		};
 
 	private:
 		std::vector<util::ErrorFrag> _frags;
@@ -226,32 +209,73 @@ template<>
 		}
 	}
 
-inline std::ostream &operator<<(std::ostream &os, VkResult vk_result) {
-	return os << VkError::type_str(vk_result);
+template<>
+struct std::formatter<util::ErrorFrag> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+		auto format(util::ErrorFrag const &frag, FormatContext &ctx)const {
+			return std::format_to(
+				ctx.out(),
+				"[{}{}] {}",
+				frag.type.empty() ? "" : frag.type + ":",
+				frag.location,
+				frag.msg
+			);
+		}
+};
+
+template<>
+struct std::formatter<VkResult> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(VkResult const &err, FormatContext &ctx) const {
+		return std::format_to(ctx.out(), "{}", VkError::type_str(err));
+	}
+};
+
+inline void log_fatal_error(const BaseError &err) {
+	log(util::Importance::FATAL_ERROR, {.loc = err.loc()}, "{}", err.msg());
+	std::println("Stacktrace: ");
+	for (auto &f : err.frags() | std::views::drop(1)) {
+		std::println("\t{}", f);
+	}
 }
 
-inline std::ostream &operator<<(std::ostream &os, BaseError const &e) {
-	return e.print(os);
+inline void log_error(const BaseError &err) {
+	log(util::Importance::ERROR, {.loc = err.loc()}, "{}", err.msg());
+	std::println("Stacktrace: ");
+	for (auto &f : err.frags() | std::views::drop(1)) {
+		std::println("\t{}", f);
+	}
 }
 
-inline std::ostream &log_fatal_error(BaseError const &err) {
-	return log_fatal_error(err.loc()) << err;
-}
-
-inline std::ostream &log_error(BaseError const &err) {
-	return log_error(err.loc()) << err;
+template<typename ...Args>
+void log_error(BaseError const &err, util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log_error(ctx, std::forward<Args>(args)...);
+	std::println("Stacktrace: ");
+	for (auto &f : err.frags()) {
+		std::println("\t{}", f);
+	}
 }
 
 namespace util {
 	inline void require(VkResult result, std::string const &msg="", util::FileLocation const &loc=std::source_location()) {
 		if (result != VK_SUCCESS) {
-			auto &os = log_error(loc);
-			if (msg.empty()) {
-				os << msg;
-			} else {
-				os << "vulkan function failed: ";
-			}
-			os << VkError::type_str(result);
+			log(
+				Importance::ERROR,
+				{.loc = loc},
+				"{}: {}",
+				VkError::type_str(result),
+				msg.empty() ? "vulkan function failed" : msg
+			);
 		}
 	}
 }

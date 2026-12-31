@@ -19,7 +19,6 @@ int parse_args(int argc, char **argv) {
 		return 1;
 	} else {
 		log_fatal_error("Unknown arg: {}", argv[0]);
-		log_fatal_error() << "Unknown arg: " << argv[0] << std::endl;
 		return 1;
 	}
 }

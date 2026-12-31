@@ -311,12 +311,9 @@ namespace vulkan {
 
 		VkResult result = vkCreateInstance(&createInfo, nullptr, &_instance);
 		if (result != VK_SUCCESS) {
-			for (auto &ext : extensions) {
-				log_debug() << "extension is " << ext << std::endl;
-			}
-			return Error(ErrorType::VULKAN, "Could not create vulkan instance", VkError(result));
+			log_debug("Creating instance with extensions {}", extensions);
 		}
-		log_memory() << "Create instance " << _instance << std::endl;
+		log_memory("Created instance {}", static_cast<void*>(_instance));
 
 		return {};
 	}
@@ -344,7 +341,7 @@ namespace vulkan {
 	}
 
 	void Graphics::_destroy() {
-		log_trace() << "Destroying graphics" << std::endl;
+		log_trace("Destroying graphics");
 		_main_sampler.destroy();
 		_near_sampler.destroy();
 
@@ -359,7 +356,7 @@ namespace vulkan {
 		}
 
 		if (_device) {
-			log_memory() << "destroying device " << _device << std::endl;
+			log_memory("Destroying device {}", static_cast<void*>(_device));
 			vkDestroyDevice(_device, nullptr);
 			_device = nullptr;
 		}
@@ -369,7 +366,7 @@ namespace vulkan {
 			_debug_messenger = nullptr;
 		}
 
-		log_memory() << "Destroy instance " << _instance << std::endl;
+		log_memory("Destroying instance {}", static_cast<void*>(_instance));
 		vkDestroyInstance(_instance, nullptr);
 		_instance = nullptr;
 
@@ -509,7 +506,7 @@ namespace vulkan {
 		if (result != VK_SUCCESS) {
 			return Error(ErrorType::VULKAN, "Could not create device", VkError(result));
 		}
-		log_memory() << "Created device " << _device << std::endl;
+		log_memory("Created device {}", static_cast<void*>(_device));
 		//TODO: the pipeline objects should probably own graphics queue
 		vkGetDeviceQueue(_device, index.value(), 0, &_queue);
 		//TODO: search specifically for a compute queue
@@ -856,7 +853,7 @@ namespace vulkan {
 				imageFormat,
 				&formatProperties);
 		if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)) {
-			log_fatal_error() << "Texture image format does not support linear blitting" << std::endl;
+			log_fatal_error("Texture image format does not support linear blitting");
 		}
 
 		auto commandBuffer = _begin_single_time_commands();
@@ -992,8 +989,7 @@ namespace vulkan {
 
 		auto res = _set_obj_name(_device, &name_info);
 		if (res != VK_SUCCESS) {
-			log_error() << "Could not set debug name " << name
-				<< " for object of type " << type << std::endl;
+			log_error("Could not set debug name {} for object of type {}", name, static_cast<int>(type));
 		}
 	}
 

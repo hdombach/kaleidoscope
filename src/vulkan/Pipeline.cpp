@@ -161,7 +161,7 @@ namespace vulkan {
 
 		Graphics::DEFAULT->set_debug_name(pipeline._pipeline_layout, debug_name);
 
-		log_trace() << "Created pipeline layout " << pipeline._pipeline_layout << std::endl;
+		log_trace("Created pipeline layout {}", static_cast<void*>(pipeline._pipeline_layout));
 
 		auto depth_stencil = VkPipelineDepthStencilStateCreateInfo{};
 		depth_stencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
@@ -206,7 +206,7 @@ namespace vulkan {
 			return Error(ErrorType::VULKAN, "Could not create pipeline", VkError(res));
 		}
 
-		log_trace() << "Created pipeline " << pipeline._pipeline << std::endl;
+		log_trace("Created pipeline {}", static_cast<void*>(pipeline._pipeline));
 
 		pipeline._size = {static_cast<uint32_t>(viewport.width), static_cast<uint32_t>(viewport.height)};
 

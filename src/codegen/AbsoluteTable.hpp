@@ -1,6 +1,7 @@
 # pragma once
 
 #include <vector>
+#include <cassert>
 
 #include "util/result.hpp"
 #include "CfgContext.hpp"
@@ -10,6 +11,8 @@ namespace cg::abs {
 	 * @brief A reference to a position inside a rule production
 	 */
 	class RulePos {
+		public:
+			friend std::formatter<RulePos>;
 		public:
 			/**
 			 * @brief Creates an empty RulePos
@@ -98,6 +101,8 @@ namespace cg::abs {
 			using Container = std::set<RulePos>;
 			using iterator = Container::iterator;
 			using const_iterator = Container::const_iterator;
+
+			friend std::formatter<TableState>;
 
 			/**
 			 * @brief Creates an empty TableState
@@ -249,14 +254,48 @@ namespace cg::abs {
 	};
 }
 
-inline std::ostream &operator<<(std::ostream &os, cg::abs::RulePos const &pos) {
-	return os << pos.str() << std::endl;
-}
+template<>
+struct std::formatter<cg::abs::RulePos> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
 
-inline std::ostream &operator<<(
-	std::ostream &os,
-	cg::abs::TableState const &table_state
-) {
-	return os << table_state.str() << std::endl;
-}
+	template<class FormatContext>
+	auto format(cg::abs::RulePos const &rhs, FormatContext &ctx) const {
+		auto i = ctx.out();
+		auto &r = rhs.rule();
+		uint32_t ix = 0;
+		for (auto &leaf : r.leaves()) {
+			if (ix == rhs._offset) {
+				i = std::format_to(i, "|");
+			} else {
+				i = std::format_to(i, " ");
+			}
+			//leaf TODO
+			i = std::format_to(i, "{}", leaf.str(rhs._ctx->tok_config()));
+			ix++;
+		}
+		if (rhs._offset >= r.leaves().size()) {
+			i = std::format_to(i, "|");
+		}
+		return i;
+	};
+};
 
+template<>
+struct std::formatter<cg::abs::TableState> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::abs::TableState const &rhs, FormatContext &ctx) const {
+		auto i = ctx.out();
+		for (auto &rule : rhs._rules) {
+			i = std::format_to(i, "{}\n", rule);
+		}
+		return i;
+	}
+};

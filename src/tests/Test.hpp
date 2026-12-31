@@ -82,7 +82,8 @@ class Test {
 			util::FileLocation const &loc = std::source_location::current()
 		) {
 			fail(std::vector{msg}, loc);
-			std::cout << util::indented(err.str(), "\t") << std::endl;;
+			auto str = std::string();
+			log_error(err);
 		}
 
 		void fail(
@@ -91,7 +92,7 @@ class Test {
 			util::FileLocation const &loc = std::source_location::current()
 		) {
 			fail(msgs, loc);
-			std::cout << util::indented(err.str(), "\t") << std::endl;
+			log_error(err);
 		}
 
 		void succeed() {

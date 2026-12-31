@@ -107,7 +107,7 @@ namespace util {
 				return std::string_view(_str + _start);
 			}
 		} catch (...) {
-			log_error() << "couldn't create string" << std::endl;
+			log_error("Couldn't create string");
 			return "error";
 		}
 	}

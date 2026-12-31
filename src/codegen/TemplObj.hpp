@@ -7,7 +7,6 @@
 #include <functional>
 
 #include "util/result.hpp"
-#include "util/format.hpp"
 #include "Error.hpp"
 
 namespace cg {
@@ -45,9 +44,9 @@ namespace cg {
 			TemplObj(bool val);
 			TemplObj(int64_t val);
 			TemplObj(int val);
-			TemplObj(uint32_t val);
-			TemplObj(uint64_t val);
-			TemplObj(size_t val);
+			TemplObj(unsigned val);
+			TemplObj(unsigned long val);
+			TemplObj(unsigned long long val); // Dump cross platform stuff
 			TemplObj(TemplFunc const &func);
 			/** @brief Catchall prob very dangerous so we'll see*/
 			//template<typename T> TemplObj(T const &v): _v(v) {}

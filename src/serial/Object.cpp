@@ -38,7 +38,7 @@ namespace serial {
 
 	Transaction::Ptr ModifyTransaction::apply(Object &obj) {
 		auto child = obj.compound_property(_property_idx);
-		log_assert(child) << "Expecting ModifyTransaction to reference a valid child property." << std::endl;
+		log_assert(child, "Expecting ModifyTransaction to reference a valid child property.");
 		child->_ignore_start();
 		auto t = ModifyTransaction::create(_property_idx, _child_t->apply(*child));
 		child->_ignore_end();
@@ -74,7 +74,7 @@ namespace serial {
 	}
 
 	void Object::_add_transaction(Transaction::Ptr &&t) {
-		log_assert(_parent);
+		log_assert(_parent, "");
 		if (_parent)
 			_parent->_add_transaction(ModifyTransaction::create(_idx, std::move(t)));
 	}
@@ -89,20 +89,20 @@ namespace serial {
 
 	void Document::start_transaction() {
 		if (_ignoring_t) {
-			log_error() << "You somehow started a transaction in the middle of calling undo or redo" << std::endl;
+			log_error("You somehow started a transaction in the middle of calling undo or redo");
 		}
 		if (_recording_t) {
-			log_warning() << "Cannot start multiple serial transactions at the same time." << std::endl;
+			log_warning("Cannot start multiple serial transactions at the same time.");
 		}
 		_implicit_start();
 	}
 
 	void Document::end_transaction() {
 		if (_ignoring_t) {
-			log_error() << "You somehow are stopping a transaction in the middle of calling undo or redo" << std::endl;
+			log_error("You somehow are stopping a transaction in the middle of calling undo or redo");
 		}
 		if (!_recording_t) {
-			log_warning() << "Cannot stop a serial transaction if not none are running." << std::endl;
+			log_warning("Cannot stop a serial transaction if none are running.");
 		}
 		_implicit_end();
 	}
@@ -115,7 +115,7 @@ namespace serial {
 	void Document::_implicit_end() {
 		if (_ignoring_t) return;
 		if (_recording_t <= 0) {
-			log_error() << "Cannot properly keep track of when a transaction should start or end anymore" << std::endl;
+			log_error("Cannot properly keep track of when a transaction should start or end anymore");
 			return;
 		}
 
@@ -133,7 +133,7 @@ namespace serial {
 
 	void Document::_ignore_end() {
 		if (_ignoring_t <= 0) {
-			log_error() << "The ignoring state got out of synch" << std::endl;
+			log_error("The ignoring state got out of synch");
 			return;
 		}
 

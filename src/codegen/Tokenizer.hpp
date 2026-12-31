@@ -63,6 +63,8 @@ namespace cg {
 				_config(config)
 			{}
 
+			friend std::formatter<plist_tok>;
+
 			std::ostream &print(std::ostream &os) const {
 				auto frag = "[";
 				for (auto &t : _c) {
@@ -83,3 +85,22 @@ inline std::ostream &operator<<(std::ostream &os, cg::plist_tok const &plist) {
 	return plist.print(os);
 }
 
+template<>
+struct std::formatter<cg::plist_tok> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::plist_tok const &list, FormatContext &ctx) const {
+		auto i = ctx.out();
+		auto delim = "";
+		i = std::format_to(i, "[");
+		for (auto &t : list._c) {
+			i = std::format_to(i, "{}{}", delim, t.debug_str(list._config));
+			delim = ", ";
+		}
+		return i;
+	}
+};

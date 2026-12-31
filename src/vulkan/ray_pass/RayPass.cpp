@@ -2,6 +2,7 @@
 #include <vulkan/vulkan_core.h>
 #include <imgui_impl_vulkan.h>
 #include <random>
+#include <format>
 
 #include "RayPass.hpp"
 #include "RayPassMaterial.hpp"
@@ -239,12 +240,12 @@ namespace vulkan {
 		if (!_pipeline) {
 			auto res = _create_pipeline();
 			if (!res) {
-				log_error() << "problem creating pipeline: " << res.error() << std::endl;
+				log_error(res.error(), "Problem creating pipeline");
 			}
 		}
 		if (!_descriptor_set.has_value()) {
 			if (auto err = _create_descriptor_sets().move_or()) {
-				log_error() << err.value() << std::endl;
+				log_error(err.value());
 			}
 		}
 
@@ -354,8 +355,7 @@ namespace vulkan {
 		if (auto material = RayPassMaterial::create(_scene->resource_manager().get_material(id), this)) {
 			log_assert(_materials.insert(std::move(material.value())), "Duplicate material in RayPass");
 		} else {
-			log_error() << "Could not create ray pass material: " << std::endl
-			<< material.error();
+			log_error(material.error(), "Could not create ray pass material");
 		}
 		_material_dirty_bit = true;
 	}
@@ -364,8 +364,7 @@ namespace vulkan {
 		if (auto material = RayPassMaterial::create(_scene->resource_manager().get_material(id), this)) {
 			_materials[id] = std::move(material.value());
 		} else {
-			log_error() << "Could not update ray pass material: " << std::endl
-			<< material.error();
+			log_error(material.error(), "Could not update ray pass material");
 		}
 		_material_dirty_bit = true;
 	}
@@ -554,7 +553,7 @@ namespace vulkan {
 		if (_size_dirty_bit) {
 			_cleanup_images();
 			if (auto err = _create_images().move_or()) {
-				log_error() << "Could not create images: " << err.value() << std::endl;
+				log_error(err.value(), "Could not create images");
 			}
 			_size_dirty_bit = false;
 			update = true;
@@ -563,10 +562,10 @@ namespace vulkan {
 		if (update) {
 			//TODO: Slow as it doesn't need to be done every time
 			if (auto err = _create_pipeline().move_or()) {
-				log_error() << "Could not create pipeline: " << err.value() << std::endl;
+				log_error(*err, "Could not create pipeline");
 			}
 			if (auto err = _create_descriptor_sets().move_or()) {
-				log_error() << "Could not create descriptor set: " << err.value() << std::endl;
+				log_error(*err, "Could not create descriptor set");
 			}
 		}
 	}
@@ -588,7 +587,7 @@ namespace vulkan {
 			_vertex_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {
-				log_error() << buffer.error() << std::endl;
+				log_error(buffer.error());
 			}
 		}
 
@@ -596,7 +595,7 @@ namespace vulkan {
 			_bvnode_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {
-				log_error() << buffer.error() << std::endl;
+				log_error(buffer.error());
 			}
 		}
 	}
@@ -615,7 +614,7 @@ namespace vulkan {
 			_node_buffer = std::move(buffer.value());
 		} else {
 			if (buffer.error().type() != vulkan::ErrorType::EMPTY_BUFFER) {
-				log_error() << buffer.error() << std::endl;
+				log_error(buffer.error());
 			}
 		}
 	}
@@ -648,9 +647,7 @@ namespace vulkan {
 
 		auto start = log_start_timer();
 		source = cg::TemplGen::codegen(source, args, "raytrace.comp.cg").value();
-		log_info() << "raypass codegen took " << start << std::endl;
-
-		log_info() << "raytrace codegen: \n" << util::add_strnum(source) << std::endl;
+		log_info("raypass codegen took {}", start);
 
 		return source;
 	}

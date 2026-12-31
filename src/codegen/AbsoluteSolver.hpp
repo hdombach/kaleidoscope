@@ -15,15 +15,19 @@
 namespace cg::abs {
 	//TODO: read in from args
 	static constexpr bool g_log_abs = false;
+
 	/**
 	 * @brief Trace logs for the AbsoluteSolver
 	 */
-	std::ostream &log_abs(util::FileLocation const &loc=std::source_location::current());
+	template<typename ...Args>
+	void log_abs(util::LogImplicitCtx<std::type_identity_t<Args>...>, Args&& ...args);
 
 	/**
 	 * Can either be a node being consructed or a state in the AbsoluteTable
 	 */
 	class StackElement {
+		public:
+			friend std::formatter<StackElement>;
 		public:
 			StackElement();
 			StackElement(StackElement const &other);
@@ -171,3 +175,28 @@ inline std::ostream &operator<<(std::ostream &os, cg::abs::StackElement const &e
 	return element.debug(os);
 }
 
+template<>
+struct std::formatter<cg::abs::StackElement> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::abs::StackElement const &element, FormatContext &ctx) const {
+		auto i = ctx.out();
+		if (element.is_table_state()) {
+			i = std::format_to(i, "{}", element.table_state());
+		} else if (element.is_node()) {
+			i = std::format_to(i, "{}", element.node());
+		} else {
+			i = std::format_to(i, "UNKNOWN");
+		}
+		return i;
+	}
+};
+
+template<typename ...Args>
+void cg::abs::log_abs(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
+	log(util::Importance::TRACE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
+}

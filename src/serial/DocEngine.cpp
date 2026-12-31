@@ -2,7 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
-#include <queue>
+#include <format>
 
 #include "Tokenizer.hpp"
 #include "codegen/AstNode.hpp"
@@ -143,7 +143,7 @@ namespace serial {
 				auto out_filename = std::filesystem::path(g_args.debug_dir.value());
 				out_filename = out_filename / std::filesystem::path(filename + ".gv").filename();
 				auto out_file = std::ofstream(out_filename);
-				log_info() << "Outputting debug too " << out_filename << std::endl;
+				log_info("Outputting debug too {}", out_filename);
 				node->format_dot(std::ostreambuf_iterator<char>(out_file), filename);
 				out_file.close();
 			}

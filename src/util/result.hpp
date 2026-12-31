@@ -1,7 +1,7 @@
 #pragma once
 
-#include "util/BaseError.hpp"
 #include "util/log.hpp"
+#include "util/BaseError.hpp"
 #include <optional>
 #include <type_traits>
 #include <variant>
@@ -32,9 +32,9 @@ namespace util {
 						return std::get<Value>(*this);
 					} else {
 						if constexpr (std::is_base_of_v<BaseError, Error>) {
-							log_error(std::get<Error>(*this)) << std::endl;
+							log_error(std::get<Error>(*this));
 						} else {
-							log_error() << std::get<Error>(*this) << std::endl;
+							log_error("{}", std::get<Error>(*this));
 						}
 						std::exit(EXIT_FAILURE);
 					}
@@ -45,9 +45,9 @@ namespace util {
 						return std::get<Value>(*this);
 					} else {
 						if constexpr (std::is_base_of_v<BaseError, Error>) {
-							log_error(std::get<Error>(*this)) << std::endl;
+							log_error(std::get<Error>(*this));
 						} else {
-							log_error() << std::get<Error>(*this) << std::endl;
+							log_error("{}", std::get<Error>(*this));
 						}
 						std::exit(EXIT_FAILURE);
 					}
@@ -126,7 +126,7 @@ namespace util {
 						if constexpr (std::is_base_of_v<BaseError, Error>) {
 							log_error(parent_t::value()) << std::endl;
 						} else {
-							log_error() << parent_t::value() << std::endl;
+							log_error("Expected error got {}", parent_t::value()) << std::endl;
 						}
 						std::exit(EXIT_FAILURE);
 					}
@@ -243,14 +243,14 @@ namespace util {
 	template<typename Value, typename Error>
 		void require(Result<Value, Error> const &result) {
 			if (!result.has_value()) {
-				log_fatal_error(result.error()) << std::endl;
+				log_fatal_error(result.error());
 			}
 		}
 
 	template<typename Value, typename Error>
 		void require_log(Result<Value, Error> const &result) {
 			if (!result.has_value()) {
-				log_error(result.error()) << std::endl;
+				log_error(result.error());
 			}
 		}
 }

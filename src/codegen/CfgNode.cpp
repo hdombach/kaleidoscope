@@ -95,30 +95,10 @@ namespace cg {
 		return *_rule_set;
 	}
 
-	std::ostream& CfgLeaf::print_debug(
-		std::ostream &os,
-		Token::Config const &tok_config
-	) const {
-		switch (_type) {
-			case Type::empty:
-				return os << "Empty";
-			case Type::token:
-				return os << tok_config.name_table[_token_type];
-			case Type::var:
-				return os << "<" << _var_name << ">";
-			case Type::cls:
-				os << "[";
-				_rule_set->print_debug(os, tok_config);
-				os << "]";
-				return os;
-		}
-		return os << "Unknown";
-	}
-
 	std::string CfgLeaf::str(Token::Config const &tok_config) const {
-		auto ss = std::stringstream();
-		print_debug(ss, tok_config);
-		return ss.str();
+		auto str = std::string();
+		format_to(std::back_inserter(str), tok_config);
+		return str;
 	}
 
 	bool CfgLeaf::operator==(CfgLeaf const &other) const {
@@ -163,26 +143,10 @@ namespace cg {
 		_set_id = id;
 	}
 
-	std::ostream& CfgRule::print_debug(
-		std::ostream &os,
-		Token::Config const &tok_config
-	) const {
-		bool is_first = true;
-		for (auto &leaf : _leaves) {
-			if (is_first) {
-				is_first = false;
-			} else {
-				os << " ";
-			}
-			leaf.print_debug(os, tok_config);
-		}
-		return os;
-	}
-
 	std::string CfgRule::str(Token::Config const &tok_config) const {
-		auto ss = std::stringstream();
-		print_debug(ss, tok_config);
-		return ss.str();
+		auto str = std::string();
+		format_to(std::back_inserter(str), tok_config);
+		return str;
 	}
 
 	bool CfgRule::operator==(CfgRule const &other)const{
@@ -254,34 +218,13 @@ namespace cg {
 		return _rules.end();
 	}
 
-	std::ostream& CfgRuleSet::print_debug(
-		std::ostream &os,
-		Token::Config const &tok_config,
-		bool multiline
-	) const {
-		bool is_first = true;
-		os << name() << " -> ";
-		for (auto &rule : _rules) {
-			if (is_first) {
-				is_first = false;
-			} else {
-				if (multiline) {
-					os << "\n  ";
-				}
-				os << " | ";
-			}
-			rule.print_debug(os, tok_config);
-		}
-		return os;
-	}
-
 	std::string CfgRuleSet::str(
 		Token::Config const &tok_config,
 		bool multiline
 	) const {
-		auto ss = std::stringstream();
-		print_debug(ss, tok_config, multiline);
-		return ss.str();
+		auto str = std::string();
+		format_to(std::back_inserter(str), tok_config);
+		return str;
 	}
 
 	CfgClosure::CfgClosure(CfgRuleSet const &rule_set): _rule_set(rule_set) {}
