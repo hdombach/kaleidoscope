@@ -6,6 +6,7 @@
 #include <iostream>
 #include <source_location>
 #include <format>
+#include <print>
 
 #include "FileLocation.hpp"
 #include "format.hpp"
