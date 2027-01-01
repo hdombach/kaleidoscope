@@ -165,6 +165,11 @@ namespace vulkan {
 			log_error(VkError(err));
 		}
 
+		if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+			ImGui::UpdatePlatformWindows();
+			ImGui::RenderPlatformWindowsDefault();
+		}
+
 		/* Present */
 		if (_swapchain_rebuild) return;
 
@@ -186,11 +191,6 @@ namespace vulkan {
 			if (res) {
 				log_error(VkError(res));
 			}
-		}
-
-		if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-			ImGui::UpdatePlatformWindows();
-			ImGui::RenderPlatformWindowsDefault();
 		}
 
 

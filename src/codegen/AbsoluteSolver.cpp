@@ -197,7 +197,7 @@ namespace cg::abs {
 			}
 		}
 		if (stack.size() != 3) {
-			log_trace("Stack is: ", stack);
+			log_trace("Stack is: {}", stack);
 			return Error(ErrorType::INVALID_ABS_STACK, "Stack must contain 3 elements");
 		}
 		if (!stack[1].is_node()) {

@@ -464,7 +464,7 @@ namespace cg {
 					break;
 				}
 			} else if (child.cfg_rule() == "sfrag_if") {
-				cg::AstNode *exp_node;
+				cg::AstNode const *exp_node;
 				cg::TemplObj bool_value;
 				bool raw_bool;
 
@@ -482,7 +482,7 @@ namespace cg {
 					cg_current_block = true;
 				}
 			} else if (child.cfg_rule() == "sfrag_elif") {
-				cg::AstNode *exp_node;
+				cg::AstNode const *exp_node;
 				cg::TemplObj bool_value;
 				bool raw_bool;
 
@@ -517,7 +517,7 @@ namespace cg {
 	) {
 		using T = TemplTokenType;
 		auto result = std::string();
-		AstNode *sfrag_for, *identifier, *iter_exp;
+		AstNode const *sfrag_for, *identifier, *iter_exp;
 		std::string iter_name;
 
 		if (auto err = node.child_with_cfg("sfrag_for").move_or(sfrag_for)) {
@@ -572,7 +572,7 @@ namespace cg {
 		TemplDict &args
 	) {
 		using T = TemplTokenType;
-		AstNode *arg_def, *ident;
+		AstNode const *arg_def, *ident;
 		std::string macro_name;
 
 		if (auto err = node.child_with_cfg("sfrag_macro").move_or(arg_def)) {
@@ -592,7 +592,7 @@ namespace cg {
 		auto macro_args = std::vector<std::tuple<std::string, TemplObj>>();
 		if (macro_arg_list) {
 			for (auto &macro_arg_node : macro_arg_list->children_with_cfg("sfrag_argdef")) {
-				AstNode *arg_name;
+				AstNode const *arg_name;
 				auto macro_arg_value = TemplObj();
 
 				if (auto err = macro_arg_node->child_with_tok(int(T::Ident)).move_or(arg_name)) {
@@ -651,7 +651,8 @@ namespace cg {
 		TemplDict &args
 	) {
 		using T = TemplTokenType;
-		AstNode *file_url_node, *included_node;
+		AstNode const *file_url_node;
+		AstNode *included_node;
 		std::string filename;
 
 		if (auto err = node.child_with_tok(int(T::StrConst)).move_or(file_url_node)) {
@@ -794,7 +795,7 @@ namespace cg {
 		TemplDict const &args
 	) {
 		TemplDict l_args = args;
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplObj res;
 
 		if (auto err = node.child_with_cfg("exp_sing").move_or(exp_node)) {
@@ -833,7 +834,7 @@ namespace cg {
 		TemplDict const &args
 	) {
 		using T = TemplTokenType;
-		AstNode *ident_node;
+		AstNode const *ident_node;
 		if (auto err = node.child_with_tok(int(T::Ident)).move_or(ident_node)) {
 			return Error(ErrorType::ASSERT, "Could not find member identifier", err.value());
 		}
@@ -872,7 +873,7 @@ namespace cg {
 	) {
 		for (auto &child : node) {
 			auto name = child.cfg_rule();
-			AstNode *exp2;
+			AstNode const *exp2;
 
 			if (name == "whitespace") {
 				continue;
@@ -900,7 +901,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node, *exp2_node;
+		AstNode const *exp_node, *exp2_node;
 		TemplGen::EvalRes res = TemplObj();
 
 		if (auto err = node.child_with_cfg("exp2").move_or(exp_node)) {
@@ -940,7 +941,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 
 		if (auto err = node.child_with_cfg("exp3").move_or(exp_node)) {
@@ -951,7 +952,7 @@ namespace cg {
 		}
 
 		for (auto &child : node) {
-			AstNode *exp3_node;
+			AstNode const *exp3_node;
 
 			auto name = child.cfg_rule();
 
@@ -976,7 +977,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 
 		if (auto err = node.child_with_cfg("exp4").move_or(exp_node)) {
@@ -987,7 +988,7 @@ namespace cg {
 		}
 
 		for (auto &child : node) {
-			AstNode *exp4_node;
+			AstNode const *exp4_node;
 			auto name = child.cfg_rule();
 
 			if (name == "whitespace" || name == "exp4") continue;
@@ -1015,7 +1016,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 
 		if (auto err = node.child_with_cfg("exp6").move_or(exp_node)) {
@@ -1026,7 +1027,7 @@ namespace cg {
 		}
 
 		for (auto &child : node) {
-			AstNode *exp6_node;
+			AstNode const *exp6_node;
 
 			auto name = child.cfg_rule();
 
@@ -1051,7 +1052,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 		if (auto err = node.child_with_cfg("exp7").move_or(exp_node)) {
 			return Error(ErrorType::ASSERT, "Expecting exp7 child node", err.value());
@@ -1061,7 +1062,7 @@ namespace cg {
 		}
 
 		for (auto &child : node) {
-			AstNode *exp7_node;
+			AstNode const *exp7_node;
 			auto name = child.cfg_rule();
 
 			if (name == "whitespace" || name == "exp7") continue;
@@ -1083,7 +1084,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 
 		if (auto err = node.child_with_cfg("exp11").move_or(exp_node)) {
@@ -1094,7 +1095,7 @@ namespace cg {
 		}
 
 		for (auto &child : node) {
-			AstNode *temp_exp_node;
+			AstNode const *temp_exp_node;
 			auto name = child.cfg_rule();
 
 			if (name == "whitespace" || name == "exp11") continue;
@@ -1119,7 +1120,7 @@ namespace cg {
 		TemplDict const &args
 	) {
 		using T = TemplTokenType;
-		AstNode *filter_node;
+		AstNode const *filter_node;
 		TemplObj filter_func;
 		CG_ASSERT(node.cfg_rule() == "exp_filter_frag", "Must be an filter frag");
 		
@@ -1149,7 +1150,7 @@ namespace cg {
 		AstNode const &node,
 		TemplDict const &args
 	) {
-		AstNode *exp_node;
+		AstNode const *exp_node;
 		TemplGen::EvalRes res = TemplObj();
 		if (auto err = node.child_with_cfg("exp12").move_or(exp_node)) {
 			return Error(ErrorType::ASSERT, "Cannot find expression", err.value());

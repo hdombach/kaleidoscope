@@ -223,7 +223,7 @@ namespace cg {
 		bool multiline
 	) const {
 		auto str = std::string();
-		format_to(std::back_inserter(str), tok_config);
+		format_to(std::back_inserter(str), tok_config, multiline);
 		return str;
 	}
 

@@ -198,5 +198,7 @@ struct std::formatter<cg::abs::StackElement> {
 
 template<typename ...Args>
 void cg::abs::log_abs(util::LogImplicitCtx<std::type_identity_t<Args>...> ctx, Args&& ...args) {
-	log(util::Importance::TRACE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
+	if (g_log_abs) {
+		log(util::Importance::NONE, {.loc = ctx.loc}, ctx.fmt_str, std::forward<Args>(args)...);
+	}
 }
