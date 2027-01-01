@@ -96,7 +96,7 @@ namespace cg {
 		if (type == Type::Integer) {
 			return {+val->integer().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation + ", val->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation + {}", val->type_str()));
 		}
 	}
 
@@ -114,7 +114,7 @@ namespace cg {
 		if (type == Type::Boolean) {
 			return {!val->boolean().value()};
 		} else {
-			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation !", val->type_str()));
+			return Error(ErrorType::RUNTIME_CG, std::format("Invalid operation !{}", val->type_str()));
 		}
 	}
 

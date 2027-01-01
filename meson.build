@@ -22,7 +22,14 @@ shaderc = dependency('shaderc')
 portable_file_dialogs = dependency('portable-file-dialogs')
 stb = dependency('stb')
 
-add_global_arguments(['-Wall', '-Werror', '-Wno-nontrivial-memcall'], language : 'cpp')
+add_global_arguments(['-Wall', '-Werror'], language : 'cpp')
+
+cpp = meson.get_compiler('cpp')
+
+add_global_arguments(
+	cpp.get_supported_arguments('-Wno-nontrivial-memcall'),
+	language: 'cpp',
+)
 
 subdir('src/util')
 subdir('src/types')

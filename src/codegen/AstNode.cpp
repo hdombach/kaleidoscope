@@ -117,16 +117,16 @@ namespace cg {
 		return AstNodeIterator(_child_head);
 	}
 
-	AstNodeIterator AstNode::begin() const {
-		return AstNodeIterator(_child_head);
+	ConstAstNodeIterator AstNode::begin() const {
+		return ConstAstNodeIterator(_child_head);
 	}
 
 	AstNodeIterator AstNode::end() {
 		return AstNodeIterator(nullptr);
 	}
 
-	AstNodeIterator AstNode::end() const {
-		return AstNodeIterator(nullptr);
+	ConstAstNodeIterator AstNode::end() const {
+		return ConstAstNodeIterator(nullptr);
 	}
 
 	void AstNode::add_child(AstNode &node) {
@@ -142,7 +142,7 @@ namespace cg {
 		}
 	}
 
-	util::Result<AstNode*, Error> AstNode::child_with_cfg(std::string const &name) const {
+	util::Result<AstNode const *, Error> AstNode::child_with_cfg(std::string const &name) const {
 		for (auto &child : *this) {
 			if (child._cfg_rule == name) {
 				return &child;
@@ -151,8 +151,8 @@ namespace cg {
 		return Error(ErrorType::MISSING_AST_NODE, std::format("AstNode {} does not contain child with name \"{}\"", *this, name));
 	}
 
-	std::vector<AstNode*> AstNode::children_with_cfg(std::string const &name) const {
-		auto result = std::vector<AstNode*>();
+	std::vector<AstNode const *> AstNode::children_with_cfg(std::string const &name) const {
+		auto result = std::vector<AstNode const *>();
 		for (auto &child : *this) {
 			if (child._cfg_rule == name) {
 				result.push_back(&child);
@@ -161,8 +161,8 @@ namespace cg {
 		return result;
 	}
 
-	std::vector<AstNode*> AstNode::children_with_tok(int type) const {
-		auto result = std::vector<AstNode*>();
+	std::vector<AstNode const *> AstNode::children_with_tok(int type) const {
+		auto result = std::vector<AstNode const *>();
 		for (auto &child : *this) {
 			if (child.tok().type() == type) {
 				result.push_back(&child);
@@ -171,13 +171,13 @@ namespace cg {
 		return result;
 	}
 
-	util::Result<AstNode*, Error> AstNode::child_with_tok(int type) const {
+	util::Result<AstNode const *, Error> AstNode::child_with_tok(int type) const {
 		for (auto &child : *this) {
 			if (child.type() == Type::Leaf && child.tok().type() == type) {
 				return &child;
 			}
 		}
-		return Error(ErrorType::MISSING_AST_NODE, std::format("AstNode {} does not contain child with type {}", *this, type));
+		return Error(ErrorType::MISSING_AST_NODE, std::format("AstNode {} does not contain child with type {}", str(), type));
 	}
 
 	Token const &AstNode::tok() const {
@@ -288,7 +288,7 @@ namespace cg {
 
 	std::string AstNode::str_pre_order() const {
 		auto str = std::string();
-		format_src(std::back_inserter(str));
+		format_pre_order(std::back_inserter(str));
 		return str;
 	}
 

@@ -175,7 +175,7 @@ namespace serial {
 			}
 
 			void remove(size_t idx) {
-				log_assert(idx >= 0 && idx < _v.size(), std::format("Remove idx {} is not within bounds", idx));
+				log_assert(idx >= 0 && idx < _v.size(), "Remove idx {} is not within bounds", idx);
 
 				_implicit_start();
 				_add_transaction(TInsert::create(idx, std::move(_v[idx])));
@@ -184,7 +184,7 @@ namespace serial {
 			}
 
 			void insert(size_t idx, T &&value) {
-				log_assert(idx >= 0 && idx <= _v.size(), std::format("Insert idx {} is not within bounds", idx));
+				log_assert(idx >= 0 && idx <= _v.size(), "Insert idx {} is not within bounds", idx);
 
 				_implicit_start();
 				_add_transaction(TRemove::create(idx));

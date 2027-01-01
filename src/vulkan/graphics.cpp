@@ -312,6 +312,8 @@ namespace vulkan {
 		VkResult result = vkCreateInstance(&createInfo, nullptr, &_instance);
 		if (result != VK_SUCCESS) {
 			log_debug("Creating instance with extensions {}", extensions);
+		} else {
+			return Error(ErrorType::VULKAN, "Instance creation failed", VkError(result));
 		}
 		log_memory("Created instance {}", static_cast<void*>(_instance));
 

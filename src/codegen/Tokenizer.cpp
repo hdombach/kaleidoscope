@@ -20,7 +20,7 @@ namespace cg {
 		if (_type >= 0 || _type < config.name_table.size()) {
 			name = config.name_table[_type].c_str();
 		}
-		return std::format("({} {}", name, content());
+		return std::format("({} {:?}", name, content());
 	}
 
 	void Token::concat(Token const &t) {

@@ -254,7 +254,7 @@ namespace serial {
 			t._cpp_str_frag = _get_cpp_str_frag(node.begin()->tok());
 		} else if (node.child_count() == 4) {
 			t._cpp_str_frag = _get_cpp_str_frag(node.begin()->tok());
-			Node *enclosed_node;
+			Node const *enclosed_node;
 			if (auto err = node.child_with_cfg("field-type").move_or(enclosed_node)) {
 				return Error(ErrorType::PARSE_ERROR, "Expecting field-type node in generic type spec", err.value());
 			}
@@ -350,7 +350,7 @@ namespace serial {
 		log_assert(node.cfg_rule() == "struct-field", "Must pass property to TypeDef::create");
 
 		auto f = VStructField();
-		Node *spec_node;
+		Node const *spec_node;
 		if (auto err = node.child_with_cfg("field-type").move_or(spec_node)) {
 			return Error(ErrorType::PARSE_ERROR, "property doesn't have child node of type field-type", err.value());
 		}
@@ -358,7 +358,7 @@ namespace serial {
 			return Error(ErrorType::PARSE_ERROR, "Couldn't parse property type", err.value());
 		}
 
-		Node *name_node;
+		Node const *name_node;
 		if (auto err = node.child_with_tok(int(T::Identifier)).move_or(name_node)) {
 			return Error(ErrorType::PARSE_ERROR, "Couldn't find child with type identifier", err.value());
 		}
@@ -398,7 +398,7 @@ namespace serial {
 		auto s = VStructDef();
 		s._is_document = is_doc;
 
-		Node *name_node;
+		Node const *name_node;
 		if (auto err = node.child_with_tok(int(T::Identifier)).move_or(name_node)) {
 			return Error(ErrorType::PARSE_ERROR, "Expecting struct-def to have identifier child node");
 		}
@@ -487,7 +487,7 @@ namespace serial {
 		Ptr v = std::make_unique<VVersion>();
 		log_assert(node.cfg_rule() == "version-decl", "Must pass version-decl AstNode to Version::create");
 
-		Node *value_node;
+		Node const *value_node;
 		if (auto err = node.child_with_cfg("version-frag").move_or(value_node)) {
 			return Error(ErrorType::INVALID_STATE, "version-decl does not contain a version-frag child node", err.value());
 		}
@@ -495,7 +495,7 @@ namespace serial {
 			return Error(ErrorType::VALIDATE_ERROR, "Could not validate version fragment", err.value());
 		}
 
-		Node *blck;
+		Node const *blck;
 		if (auto err = node.child_with_cfg("version-blck").move_or(blck)) {
 			return Error(ErrorType::INVALID_STATE, "version-decl does not contain a version-blck child node", err.value());
 		}
@@ -528,7 +528,7 @@ namespace serial {
 			} else if (child.cfg_rule() == "document-def") {
 				auto s = VStructDef();
 				if (auto err = VStructDef::create(child, *v, filename).move_or(s)) {
-					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not valdiate document-def in version {}", v->_value.namespace_str()), *err);
+					return Error(ErrorType::VALIDATE_ERROR, std::format("Could not validate document-def in version {}", v->_value.namespace_str()), *err);
 				}
 				v->_structs[s.name()] = s;
 			}
@@ -652,14 +652,14 @@ namespace serial {
 	util::Result<void, Error> VRoot::add_file(Node const &node, std::string const &filename) {
 		log_assert(node.cfg_rule() == "root", "Must pass root AstNode to Document::add_file");
 
-		Node *doc_node;
+		Node const *doc_node;
 		if (auto err = node.child_with_cfg("document").move_or(doc_node)) {
 			return Error(ErrorType::INVALID_STATE, "Expecting root to contain a document child", err.value());
 		}
 
 		for (auto child : *doc_node) {
 			if (child.cfg_rule() == "include-stmt") {
-				Node *str_node;
+				Node const *str_node;
 				if (auto err = child.child_with_tok(int(T::StrConst)).move_or(str_node)) {
 					return Error(ErrorType::INVALID_STATE, "Expecting include-stmt to have a StrConst child node", err.value());
 				}

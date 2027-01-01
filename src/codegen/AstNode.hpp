@@ -3,6 +3,8 @@
 #include <vector>
 #include <set>
 #include <map>
+#include <ranges>
+#include <format>
 
 #include "util/FileLocation.hpp"
 #include "util/Util.hpp"
@@ -63,17 +65,19 @@ namespace cg {
 
 			AstNodeIterator begin();
 			AstNodeIterator end();
-			AstNodeIterator begin() const;
-			AstNodeIterator end() const;
+			auto children() { return std::ranges::subrange{begin(), end()}; }
+			ConstAstNodeIterator begin() const;
+			ConstAstNodeIterator end() const;
+			auto children() const { return std::ranges::subrange{begin(), end()}; }
 
 			void add_child(AstNode &node);
 
-			util::Result<AstNode*, Error> child_with_cfg(std::string const &name) const;
+			util::Result<AstNode const*, Error> child_with_cfg(std::string const &name) const;
 
-			std::vector<AstNode*> children_with_cfg(std::string const &name) const;
-			std::vector<AstNode*> children_with_tok(int type) const;
+			std::vector<AstNode const*> children_with_cfg(std::string const &name) const;
+			std::vector<AstNode const*> children_with_tok(int type) const;
 
-			util::Result<AstNode*, Error> child_with_tok(int type) const;
+			util::Result<AstNode const*, Error> child_with_tok(int type) const;
 
 			/**
 			 * @brief The rule that was used to generate this node
@@ -130,6 +134,7 @@ namespace cg {
 
 		private:
 			friend class AstNodeIterator;
+			friend class ConstAstNodeIterator;
 			Type _type = Type::None;
 			uint32_t _id = 0;
 			std::string _cfg_rule;
@@ -200,6 +205,19 @@ namespace cg {
 
 }
 
+template<>
+struct std::formatter<cg::AstNode> {
+	constexpr auto parse(std::format_parse_context const &ctx) {
+		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
+		return ctx.begin();
+	}
+
+	template<class FormatContext>
+	auto format(cg::AstNode const &node, FormatContext &ctx) const {
+		return node.format_debug(ctx.out());
+	}
+};
+
 template<typename I>
 I cg::AstNode::format_debug(I i) const {
 	auto str = std::string();
@@ -216,8 +234,7 @@ I cg::AstNode::format_debug(I i) const {
 	if (begin() == end()) {
 		i = std::format_to(i, "\"{}\"", str);
 	} else {
-		i = std::format_to(i, "{{\"{}\": {}}}", str, "hi");
-		i = std::format_to(i, "{:?}", "hi");
+		i = std::format_to(i, "{{\"{}\": {}}}", str, children());
 	}
 	return i;
 }
@@ -226,19 +243,6 @@ inline std::ostream &operator<<(std::ostream &os, cg::AstNode const &node) {
 	node.format_debug(std::ostream_iterator<char>(os));
 	return os;
 }
-
-template<>
-struct std::formatter<cg::AstNode> {
-	constexpr auto parse(std::format_parse_context const &ctx) {
-		assert(ctx.begin() == ctx.end() || *ctx.begin() == '}');
-		return ctx.begin();
-	}
-
-	template<class FormatContext>
-	auto format(cg::AstNode const &node, FormatContext &ctx) const {
-		return node.format_debug(ctx.out());
-	}
-};
 
 template<typename I>
 I cg::AstNode::format_pre_order(I i) const {
@@ -268,7 +272,7 @@ I cg::AstNode::format_src(I i) const {
 template<typename I>
 I cg::AstNode::format_dot(I i, std::string const &name) const {
 	i = std::format_to(i, "digraph graphname {{\n");
-	if (_cfg_rule.empty()) {
+	if (!_cfg_rule.empty()) {
 		i = std::format_to(i, "label=\"{}\"\n", name);
 	}
 	i = _format_dot_attributes(i);

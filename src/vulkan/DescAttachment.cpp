@@ -129,7 +129,7 @@ namespace vulkan {
 		if (_type != Type::IMAGE_TARGET) {
 			_error = Error(
 				ErrorType::SHADER_RESOURCE,
-				std::format("Cannot add iamge target to attachment of type {}", type_str(_type))
+				std::format("Cannot add image target to attachment of type {}", type_str(_type))
 			);
 			return *this;
 		}

@@ -176,7 +176,8 @@ class Test {
 					m.push_back("lhs is longer than rhs.");
 					equal = false;
 				} else if (i < rhs.size()) {
-					m.push_back("rhs is longer than rhs.");
+					m.push_back("rhs is longer than lhs.");
+					equal = false;
 				}
 			}
 

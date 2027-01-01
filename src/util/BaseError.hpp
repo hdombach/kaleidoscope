@@ -58,6 +58,7 @@ class BaseError {
 		}
 
 		std::string const &msg() const { return _frags.back().msg; }
+		std::string const &type() const { return _frags.back().type; }
 		auto frags() const { return _frags | std::views::reverse; }
 		util::FileLocation loc() const { return _frags.back().location; }
 
@@ -242,10 +243,16 @@ struct std::formatter<VkResult> {
 };
 
 inline void log_fatal_error(const BaseError &err) {
-	log(util::Importance::FATAL_ERROR, {.loc = err.loc()}, "{}", err.msg());
-	std::println("Stacktrace: ");
-	for (auto &f : err.frags() | std::views::drop(1)) {
-		std::println("\t{}", f);
+	if (err.msg().empty()) {
+		log(util::Importance::FATAL_ERROR, {.loc = err.loc()}, "{}", err.type());
+	} else {
+		log(util::Importance::FATAL_ERROR, {.loc = err.loc()}, "{}:{}", err.type(), err.msg());
+	}
+	if (util::g_log_flags & util::Importance::FATAL_ERROR) {
+		std::println("Stacktrace: ");
+		for (auto &f : err.frags() | std::views::drop(1)) {
+			std::println("\t{}", f);
+		}
 	}
 }
 
